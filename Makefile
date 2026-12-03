@@ -1307,6 +1307,13 @@ audit-host-hardening:
 	@echo "=== AUDIT HOST HARDENING (ADR-0016) ==="
 	@bash ops/audit/check_host_hardening.sh
 
+# Configuración del host que Compose no puede declarar (ADR-0016 regla 5): hoy, las jaulas de fail2ban.
+# Se ejecuta a mano en el servidor cuando cambia ops/host/, ANTES de make deploy (su auditoría comprueba
+# que lo instalado coincide con el repo). Pide la contraseña de sudo: por eso no va dentro de deploy.
+.PHONY: host-apply
+host-apply:
+	@sudo bash ops/host/host_apply.sh
+
 # ------------------------------------------
 # Limpieza
 # ------------------------------------------
