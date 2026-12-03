@@ -39,3 +39,14 @@ def test_old_name_gone_from_code():
 def test_honeypot_ranking_covers_every_attacking_type():
     ranked = set(re.findall(r"WHEN '([0-9]{2}_[a-z_]+)' THEN", FUNCTIONS.read_text(encoding="utf-8")))
     assert set(_pattern_names()) <= ranked
+
+
+def _ranking(text):
+    return re.findall(r"WHEN '([0-9]{2}_[a-z_]+)' THEN ([0-9])", text)
+
+
+def test_alert_risk_row_uses_same_severity_as_database():
+    # alert_risk elige la fila de cada origen por gravedad: mismo orden que update_attacking_no()
+    from log_ingestor import alert_risk as ar
+    assert _ranking(ar.RISK_QUERY) == _ranking(FUNCTIONS.read_text(encoding="utf-8"))
+    assert "ORDER BY alp.attacking_octets, alp.attacking_no DESC" not in ar.RISK_QUERY

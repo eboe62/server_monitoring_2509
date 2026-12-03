@@ -93,7 +93,20 @@ RISK_QUERY = """
         FROM attacks_last_period alp
         JOIN attack_counts_ranked acr ON alp.attacking_octets = acr.attacking_octets
         JOIN log_type_diversity ltd ON alp.attacking_octets = ltd.attacking_octets
-        ORDER BY alp.attacking_octets, alp.attacking_no DESC
+        -- Una fila por origen: su evento más grave y, entre iguales, el más reciente. attacking_no no
+        -- sirve para elegir (vale lo mismo en todas las filas de un origen) y daba una fila al azar:
+        -- una IP con una entrada (riesgo 10) podía salir como "05_connection_close" sin usuario.
+        -- Mismo orden de gravedad que update_attacking_no() en 02_functions.sql.
+        ORDER BY alp.attacking_octets,
+            CASE alp.log_type
+                WHEN '06_login_accepted' THEN 5
+                WHEN '04_attempts_exceeded' THEN 4
+                WHEN '03_invalid_user' THEN 3
+                WHEN '02_no_negotiate' THEN 2
+                WHEN '05_connection_close' THEN 1
+                ELSE 0
+            END DESC,
+            alp.timestamp DESC
     )
     SELECT *
     FROM top_attacks
