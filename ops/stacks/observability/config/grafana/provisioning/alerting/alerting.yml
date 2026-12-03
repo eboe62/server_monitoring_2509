@@ -40,10 +40,10 @@ templates:
       Por tipo:
       {{ range .Alerts.Firing }}{{ if eq .Labels.bloque "1_tipos" }}  - {{ template "seguridad.fila" . }}
       {{ end }}{{ end }}
-      Top 5 IPs con más intentos SSH:
+      Top 5 IPs con más intentos SSH (orden por IP, no por número; ordenado en el panel):
       {{ range .Alerts.Firing }}{{ if eq .Labels.bloque "2_ips" }}  - {{ template "seguridad.fila" . }}
       {{ end }}{{ end }}
-      Top 5 puertos bloqueados por UFW:
+      Top 5 puertos bloqueados por UFW (orden por puerto, no por número; ordenado en el panel):
       {{ range .Alerts.Firing }}{{ if eq .Labels.bloque "3_puertos" }}  - {{ template "seguridad.fila" . }}
       {{ end }}{{ end }}
       Detalle en Grafana: panel "Seguridad del host" (túnel SSH a 127.0.0.1:3001).
