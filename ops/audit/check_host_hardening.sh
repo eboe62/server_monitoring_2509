@@ -9,8 +9,8 @@ set -euo pipefail
 #     Es el control final de make deploy: un host sin endurecer hace fallar los tests del Makefile en cascada.
 #
 # Entradas principales:
-#     Crontabs del host, contenedores listados por ops/runtime_containers.sh (docker inspect), estado de fail2ban
-#     y UFW, y ficheros de ops/host/ instalados por make host-apply.
+#     Crontabs del host, contenedores listados por ops/runtime_containers.sh (docker inspect), estado y reglas
+#     de fail2ban y UFW, swap, y ficheros de ops/host/ instalados por make host-apply.
 #
 # Salidas principales:
 #     Mensajes de consola con FAIL/WARN/INFO/OK y código de salida 0/1.
@@ -23,7 +23,8 @@ set -euo pipefail
 #     fail2ban y UFW) y ADR-0012.
 #
 # Observaciones:
-#     Solo lectura. No necesita root: el crontab de root se lee con sudo -n si está permitido; si no, WARN.
+#     Solo lectura. No necesita root: el crontab de root y las reglas de UFW se leen con sudo -n, permitido
+#     sin contraseña solo para esas dos órdenes (ops/host/sudoers/monitoring-audit); si falta, WARN.
 # ------------------------------------------------------------
 
 # ==========================================
@@ -74,14 +75,15 @@ echo "[1] Cron del host"
 
 check_cron_source "crontab de $(id -un)" "$(crontab -l 2>/dev/null || true)"
 
+# sudo -n: sin contraseña solo para esta consulta (ops/host/sudoers/monitoring-audit, make host-apply)
 if [ "$(id -u)" -eq 0 ]; then
   : # ya comprobado arriba
-elif root_cron=$(sudo -n crontab -l -u root 2>/dev/null); then
+elif root_cron=$(sudo -n crontab -l -u root 2>&1); then
   check_cron_source "crontab de root" "$root_cron"
-elif sudo -n true 2>/dev/null; then
+elif echo "$root_cron" | grep -q '^no crontab for root'; then
   ok "crontab de root vacío"
 else
-  warn "crontab de root no comprobado (requiere sudo sin contraseña)"
+  warn "crontab de root no comprobado (falta /etc/sudoers.d/monitoring-audit: make host-apply)"
 fi
 
 for f in /etc/crontab /etc/cron.d/*; do
@@ -134,8 +136,26 @@ else
   fail "UFW no activo (/etc/ufw/ufw.conf ENABLED=yes y servicio ufw)"
 fi
 
+# Solo SSH abierto al público (ADR-0014). Se muestra solo el puerto, nunca el origen (IPs).
+if [ "$(id -u)" -eq 0 ]; then
+  ufw_rules=$(ufw status 2>/dev/null || true)
+else
+  ufw_rules=$(sudo -n ufw status 2>/dev/null || true)
+fi
+if echo "$ufw_rules" | grep -q '^Status: active'; then
+  extra=$(echo "$ufw_rules" | grep -v ' OUT ' | sed -nE 's/^([^ ]+).* (ALLOW|LIMIT)( IN)? .*/\1/p' |
+    grep -vxE '22/tcp|OpenSSH' | sort -u | tr '\n' ' ' || true)
+  if [ -n "$extra" ]; then
+    fail "UFW abre más que SSH: ${extra}(ADR-0014; make host-apply los cierra)"
+  else
+    ok "UFW abre solo 22/tcp"
+  fi
+else
+  warn "reglas de UFW no comprobadas (falta /etc/sudoers.d/monitoring-audit: make host-apply)"
+fi
+
 # ==========================================
-# [4] Configuración versionada del host (regla 5)
+# [4] Configuración versionada del host (regla 5) y swap
 # ==========================================
 # Lo instalado por make host-apply debe coincidir con el repositorio. Los ficheros son legibles sin root.
 
@@ -151,7 +171,20 @@ while IFS='|' read -r src dst; do
   fi
 done <<'EOF'
 ops/host/fail2ban/monitoring.local|/etc/fail2ban/jail.d/monitoring.local
+ops/host/ssh/10-monitoring.conf|/etc/ssh/sshd_config.d/10-monitoring.conf
+ops/host/sysctl/99-monitoring.conf|/etc/sysctl.d/99-monitoring.conf
 EOF
+
+if grep -q '^/swapfile[[:space:]]' /proc/swaps 2>/dev/null; then
+  ok "swap /swapfile activo"
+else
+  fail "swap /swapfile no activo: ejecutar make host-apply"
+fi
+if [ "$(cat /proc/sys/vm/swappiness 2>/dev/null)" = "10" ]; then
+  ok "vm.swappiness = 10"
+else
+  fail "vm.swappiness = $(cat /proc/sys/vm/swappiness 2>/dev/null) (esperado 10): ejecutar make host-apply"
+fi
 
 if [ "$EXIT_CODE" -eq 0 ]; then
   echo "[OK] host hardening conforme (ADR-0016)"
