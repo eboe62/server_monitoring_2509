@@ -1,0 +1,6 @@
+# sudo sin contraseña SOLO para dos consultas de lectura que hace make audit-host-hardening (ADR-0016).
+# Lo instala `make host-apply` en /etc/sudoers.d/ (0440, validado con visudo -cf).
+# Sin esto, el crontab de root y las reglas de UFW quedaban sin comprobar (WARN).
+# sudoers compara la orden completa: no permite otros argumentos (ni crontab -e, ni ufw allow).
+# Deshacer: sudo rm /etc/sudoers.d/monitoring-audit
+%sudo ALL=(root) NOPASSWD: /usr/bin/crontab -l -u root, /usr/sbin/ufw status

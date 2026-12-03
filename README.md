@@ -269,11 +269,20 @@ El crontab del host (root y usuario) debe estar vacío (ADR-0012, ADR-0016).
 
 Endurecimiento del host (ADR-0016):
 - límites de CPU/memoria: declarados en cada `compose.yml`, no en scripts del host;
-- SSH: fail2ban y UFW con política `deny` de entrada;
-- fail2ban versionado en `ops/host/fail2ban/monitoring.local`: jaula `sshd` en modo `aggressive` (cuenta también las conexiones cerradas sin autenticar) con baneo de 1 h tras 5 fallos en 10 min, y jaula `recidive` (3 baneos en 24 h → 1 semana, todos los puertos);
-- `make host-apply` (en el servidor, pide la contraseña de sudo) instala esa configuración: valida con `fail2ban-client -t` antes de recargar, guarda lo sustituido en `/var/backups/host-apply/` y no edita ficheros de la distribución. Se ejecuta cuando cambia `ops/host/`, **antes** de `make deploy`. Deshacer: `sudo rm /etc/fail2ban/jail.d/monitoring.local && sudo fail2ban-client reload`;
-- si fail2ban banea tu propia IP, entra por la consola del droplet en el panel de DigitalOcean (no usa tu IP) y ejecuta `sudo fail2ban-client unban --all`;
-- `make deploy` termina con `make audit-host-hardening`, que da FAIL si el crontab del host tiene tareas del proyecto, si algún contenedor no tiene límites, si fail2ban/UFW no están activos o si lo instalado por `make host-apply` no coincide con el repositorio.
+- configuración del host versionada en `ops/host/` e instalada por `make host-apply`:
+
+  | Fichero | Instalado en | Qué hace |
+  |---|---|---|
+  | `fail2ban/monitoring.local` | `/etc/fail2ban/jail.d/` | Jaula `sshd` en modo `aggressive` (cuenta también las conexiones cerradas sin autenticar): baneo de 1 h tras 5 fallos en 10 min. Jaula `recidive`: 3 baneos en 24 h → 1 semana, todos los puertos |
+  | `ssh/10-monitoring.conf` | `/etc/ssh/sshd_config.d/` | `PermitRootLogin no`: se entra con el usuario propio y sudo |
+  | (en el script) | UFW | Solo `22/tcp` abierto al público (ADR-0014); cierra cualquier otra regla de entrada |
+  | `sysctl/99-monitoring.conf` + (script) | `/etc/sysctl.d/`, `/swapfile`, `/etc/fstab` | Swap de 1 GiB con `vm.swappiness = 10`: colchón ante un pico simultáneo (los límites de los contenedores suman más que la RAM) |
+  | `sudoers/monitoring-audit` | `/etc/sudoers.d/` | sudo sin contraseña solo para `crontab -l -u root` y `ufw status`, que usa la auditoría |
+
+- `make host-apply` (en el servidor, pide la contraseña de sudo): valida cada fichero antes de activarlo (`fail2ban-client -t`, `sshd -t`, `visudo -cf`) y, si no es válido, deja el anterior; guarda lo sustituido en `/var/backups/host-apply/`; recarga sin cortar sesiones; es idempotente. Se ejecuta cuando cambia `ops/host/`, **antes** de `make deploy`. Mantén abierta la sesión SSH y prueba una nueva antes de cerrarla. Deshacer: borrar el fichero instalado y recargar el servicio (cada fichero lo indica en su cabecera);
+- servicios propios futuros (API, web): escuchan solo en `127.0.0.1` y se usan por túnel SSH, como Grafana. Abrir 80/443 exige enmendar ADR-0014;
+- si fail2ban banea tu propia IP, entra por la consola del droplet en el panel de DigitalOcean (no usa tu IP), **con tu usuario, no root**, y ejecuta `sudo fail2ban-client unban --all`;
+- `make deploy` termina con `make audit-host-hardening`, que da FAIL si el crontab del host tiene tareas del proyecto, si algún contenedor no tiene límites, si fail2ban/UFW no están activos, si UFW abre algo más que SSH, si falta el swap o si lo instalado por `make host-apply` no coincide con el repositorio.
 - `make deploy` recrea siempre todos los contenedores (`--force-recreate`): así arrancan con los ficheros de configuración del disco aunque el compose no cambie. Los datos están en volúmenes; Postgres y el relay se cortan unos segundos.
 
 ---
