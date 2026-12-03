@@ -269,8 +269,11 @@ El crontab del host (root y usuario) debe estar vacío (ADR-0012, ADR-0016).
 
 Endurecimiento del host (ADR-0016):
 - límites de CPU/memoria: declarados en cada `compose.yml`, no en scripts del host;
-- SSH: fail2ban (jail sshd) y UFW con política `deny` de entrada;
-- `make deploy` termina con `make audit-host-hardening`, que da FAIL si el crontab del host tiene tareas del proyecto, si algún contenedor no tiene límites o si fail2ban/UFW no están activos.
+- SSH: fail2ban y UFW con política `deny` de entrada;
+- fail2ban versionado en `ops/host/fail2ban/monitoring.local`: jaula `sshd` en modo `aggressive` (cuenta también las conexiones cerradas sin autenticar) con baneo de 1 h tras 5 fallos en 10 min, y jaula `recidive` (3 baneos en 24 h → 1 semana, todos los puertos);
+- `make host-apply` (en el servidor, pide la contraseña de sudo) instala esa configuración: valida con `fail2ban-client -t` antes de recargar, guarda lo sustituido en `/var/backups/host-apply/` y no edita ficheros de la distribución. Se ejecuta cuando cambia `ops/host/`, **antes** de `make deploy`. Deshacer: `sudo rm /etc/fail2ban/jail.d/monitoring.local && sudo fail2ban-client reload`;
+- si fail2ban banea tu propia IP, entra por la consola del droplet en el panel de DigitalOcean (no usa tu IP) y ejecuta `sudo fail2ban-client unban --all`;
+- `make deploy` termina con `make audit-host-hardening`, que da FAIL si el crontab del host tiene tareas del proyecto, si algún contenedor no tiene límites, si fail2ban/UFW no están activos o si lo instalado por `make host-apply` no coincide con el repositorio.
 - `make deploy` recrea siempre todos los contenedores (`--force-recreate`): así arrancan con los ficheros de configuración del disco aunque el compose no cambie. Los datos están en volúmenes; Postgres y el relay se cortan unos segundos.
 
 ---

@@ -1,0 +1,25 @@
+# Jaulas de fail2ban del proyecto (ADR-0016). Lo instala `make host-apply` en /etc/fail2ban/jail.d/.
+# Solo añade o cambia valores: jail.conf y defaults-debian.conf de la distribución no se tocan
+# (allí quedan backend = systemd y banaction = nftables).
+# Deshacer: borrar /etc/fail2ban/jail.d/monitoring.local y ejecutar sudo fail2ban-client reload.
+
+[sshd]
+# aggressive cuenta también "Connection closed by authenticating user ... [preauth]" y los fallos de
+# negociación. En modo normal no cuentan: el 22/11/2026 una IP dejó 82 de esas líneas contra root
+# sin sumar ningún fallo (sus 6 baneos salieron solo de 30 "Invalid user").
+mode     = aggressive
+# 1 h en vez de los 10 min por defecto: una IP insistente ya no vuelve cada 10 min.
+bantime  = 1h
+findtime = 10m
+maxretry = 5
+
+[recidive]
+# Reincidentes: 3 baneos en 24 h (de cualquier jaula) bloquean la IP 1 semana en todos los puertos.
+enabled  = true
+# Lee los baneos de /var/log/fail2ban.log: con el backend systemd de la distribución no vería el fichero.
+backend   = auto
+logpath   = /var/log/fail2ban.log
+banaction = nftables-allports
+bantime   = 1w
+findtime  = 1d
+maxretry  = 3
