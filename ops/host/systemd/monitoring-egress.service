@@ -1,0 +1,15 @@
+# Carga en cada arranque el registro de conexiones salientes de los contenedores (ADR-0023).
+# Lo instala `make host-apply` en /etc/systemd/system/. Reglas: /etc/monitoring/egress.nft.
+# Deshacer: sudo systemctl disable --now monitoring-egress
+[Unit]
+Description=Registro de conexiones salientes de los contenedores (server_monitoring, ADR-0023)
+After=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/monitoring/egress.nft
+ExecStop=/usr/sbin/nft delete table inet monitoring_egress
+
+[Install]
+WantedBy=multi-user.target

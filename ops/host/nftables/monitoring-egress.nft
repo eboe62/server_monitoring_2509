@@ -1,0 +1,32 @@
+#!/usr/sbin/nft -f
+# Registro de las conexiones que abren los contenedores hacia fuera del host (ADR-0023, fase de observación).
+# Lo instala `make host-apply` en /etc/monitoring/egress.nft; lo carga en cada arranque el servicio
+# monitoring-egress (ops/host/systemd/monitoring-egress.service).
+#
+# Solo REGISTRA: la cadena tiene policy accept y ninguna regla acepta ni descarta, así que no cambia
+# ninguna decisión sobre el tráfico. Tabla propia: no toca las de Docker (iptables-nft), UFW ni fail2ban.
+#
+# Prefijo "[UFW EGRESS] ": no lo genera UFW, pero la regla de rsyslog de Ubuntu
+# (/etc/rsyslog.d/20-ufw.conf: :msg,contains,"[UFW ") lo lleva a /var/log/ufw.log, que ya lee Promtail
+# (motivo "Salida de contenedor"). Así no hace falta otra regla de rsyslog.
+#
+# Deshacer: sudo systemctl disable --now monitoring-egress (borra la tabla).
+
+# Idempotente: crear (si no existe), borrar y volver a crear la tabla en una sola transacción
+table inet monitoring_egress
+delete table inet monitoring_egress
+
+table inet monitoring_egress {
+    chain forward {
+        # Prioridad filter - 10: se evalúa ANTES que las cadenas de Docker y UFW (filter, 0). Así registra
+        # cada intento de salida sin depender de lo que decidan ellas (un drop suyo no lo ocultaría).
+        type filter hook forward priority filter - 10; policy accept;
+
+        # Primera conexión de cada flujo desde una red de Docker hacia las interfaces del droplet
+        # (eth0 pública, eth1 red privada del proveedor). Las respuestas y el tráfico entre contenedores
+        # no pasan por aquí. Las consultas DNS las hace Docker desde el host: tampoco.
+        # Límite de 20 por minuto para que una avalancha no llene los logs.
+        iifname "br-*" oifname { "eth0", "eth1" } ct state new limit rate 20/minute burst 20 packets log prefix "[UFW EGRESS] " level info
+        iifname "docker0" oifname { "eth0", "eth1" } ct state new limit rate 20/minute burst 20 packets log prefix "[UFW EGRESS] " level info
+    }
+}

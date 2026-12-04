@@ -151,6 +151,12 @@ services:
       # Las reglas del resumen consultan 7 días (~25 s en Loki); el límite por defecto es 30 s (B9-2b)
       - GF_UNIFIED_ALERTING_EVALUATION_TIMEOUT=2m
 
+      # Sin llamadas a Grafana Labs (ADR-0023): estadísticas de uso y búsqueda de actualizaciones.
+      # La versión está fijada en la imagen; Grafana no necesita salir a Internet.
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+      - GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false
+
       # Configuración de autenticación/seguridad
 #      - GF_AUTH_ANONYMOUS_ENABLED=${GF_AUTH_ANONYMOUS_ENABLED}
 #      - GF_AUTH_ANONYMOUS_ORG_ROLE=${GF_AUTH_ANONYMOUS_ORG_ROLE}

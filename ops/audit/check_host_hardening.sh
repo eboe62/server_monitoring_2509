@@ -10,7 +10,8 @@ set -euo pipefail
 #
 # Entradas principales:
 #     Crontabs del host, contenedores listados por ops/runtime_containers.sh (docker inspect), estado y reglas
-#     de fail2ban y UFW, swap, y ficheros de ops/host/ instalados por make host-apply.
+#     de fail2ban y UFW, swap, registro de salidas (monitoring-egress) y ficheros de ops/host/ instalados por
+#     make host-apply.
 #
 # Salidas principales:
 #     Mensajes de consola con FAIL/WARN/INFO/OK y código de salida 0/1.
@@ -173,7 +174,16 @@ done <<'EOF'
 ops/host/fail2ban/monitoring.local|/etc/fail2ban/jail.d/monitoring.local
 ops/host/ssh/10-monitoring.conf|/etc/ssh/sshd_config.d/10-monitoring.conf
 ops/host/sysctl/99-monitoring.conf|/etc/sysctl.d/99-monitoring.conf
+ops/host/nftables/monitoring-egress.nft|/etc/monitoring/egress.nft
+ops/host/systemd/monitoring-egress.service|/etc/systemd/system/monitoring-egress.service
 EOF
+
+# Registro de conexiones salientes de los contenedores (ADR-0023)
+if systemctl is-active --quiet monitoring-egress 2>/dev/null; then
+  ok "registro de salidas de contenedores activo (monitoring-egress)"
+else
+  fail "servicio monitoring-egress no activo: ejecutar make host-apply"
+fi
 
 if grep -q '^/swapfile[[:space:]]' /proc/swaps 2>/dev/null; then
   ok "swap /swapfile activo"
