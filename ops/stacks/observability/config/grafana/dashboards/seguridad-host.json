@@ -7,7 +7,7 @@
   ],
   "timezone": "utc",
   "schemaVersion": 39,
-  "version": 4,
+  "version": 5,
   "editable": false,
   "time": {
     "from": "now-24h",
@@ -326,6 +326,70 @@
       }
     },
     {
+      "type": "table",
+      "title": "Salidas de contenedores hacia fuera del host (origen, destino y puerto)",
+      "description": "Conexiones nuevas que abren los contenedores hacia Internet o la red privada del proveedor (ADR-0023). Solo se registran, no se bloquean. Origen = IP del contenedor en su red de Docker (docker network inspect <red> para saber cuál es). Máximo 20 registros por minuto.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(20, sum by (src, dst, proto, dpt) (count_over_time({job=\"auth_logs\", reason=\"Salida de contenedor\"} | regexp `SRC=(?P<src>\\S+) DST=(?P<dst>\\S+) .*PROTO=(?P<proto>\\S+)(?: SPT=\\d+ DPT=(?P<dpt>\\d+))?` [$__range])))",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #A",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "src": 0,
+              "dst": 1,
+              "proto": 2,
+              "dpt": 3,
+              "Value #A": 4
+            },
+            "renameByName": {
+              "src": "Origen (contenedor)",
+              "dst": "Destino",
+              "proto": "Protocolo",
+              "dpt": "Puerto",
+              "Value #A": "Conexiones"
+            }
+          }
+        }
+      ],
+      "id": 8,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 9
+      }
+    },
+    {
       "type": "logs",
       "title": "Accesos de administración (SSH aceptado y sudo)",
       "targets": [
@@ -352,7 +416,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 39,
         "w": 24,
         "h": 8
       }

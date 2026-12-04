@@ -48,3 +48,12 @@ def test_ufw_block_is_not_ingested():
     patterns, _ = _lists()
     line = "kernel: [UFW BLOCK] IN=eth0 OUT= MAC=00:00:00:00:00:00 SRC=192.0.2.1 DST=192.0.2.2 PROTO=TCP SPT=1 DPT=23"
     assert not any(re.search(r, line) for r in patterns)
+
+
+def test_egress_log_is_not_ingested():
+    # Las salidas de contenedores (tabla nftables monitoring_egress) también llegan a kern.log;
+    # las cuenta la Línea B desde ufw.log (ADR-0023)
+    patterns, _ = _lists()
+    line = ("kernel: [UFW EGRESS] IN=br-0dd39d869ae8 OUT=eth0 PHYSIN=veth1a2b3c MAC=00:00:00:00:00:00 "
+            "SRC=172.18.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=1 DF PROTO=TCP SPT=40000 DPT=443")
+    assert not any(re.search(r, line) for r in patterns)

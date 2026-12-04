@@ -67,6 +67,12 @@ scrape_configs:
           selector: '{job="auth_logs", filename="/var/log/ufw.log"} |= "[UFW BLOCK]"'
           stages:
             - template: {source: reason, template: "Bloqueo UFW"}
+      # Conexión nueva de un contenedor hacia fuera del host (ADR-0023). La escribe la tabla nftables
+      # monitoring_egress del host (make host-apply); el prefijo "[UFW " la trae a ufw.log.
+      - match:
+          selector: '{job="auth_logs", filename="/var/log/ufw.log"} |= "[UFW EGRESS]"'
+          stages:
+            - template: {source: reason, template: "Salida de contenedor"}
 
       # Sin clasificar: "Otros"
       - template:
