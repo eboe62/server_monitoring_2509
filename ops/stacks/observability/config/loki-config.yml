@@ -71,3 +71,7 @@ compactor:
   compaction_interval: 10m
   retention_enabled: true
   retention_delete_delay: 2h
+
+# Sin estadísticas de uso a Grafana Labs (ADR-0023): Loki no necesita salir a Internet.
+analytics:
+  reporting_enabled: false

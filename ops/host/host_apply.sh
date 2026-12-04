@@ -11,10 +11,12 @@ set -euo pipefail
 #
 # Entradas principales:
 #     ops/host/fail2ban/monitoring.local, ops/host/ssh/10-monitoring.conf, ops/host/sysctl/99-monitoring.conf,
-#     ops/host/sudoers/monitoring-audit. En UFW, solo SSH (22/tcp) queda abierto (ADR-0014).
+#     ops/host/sudoers/monitoring-audit, ops/host/nftables/monitoring-egress.nft y
+#     ops/host/systemd/monitoring-egress.service. En UFW, solo SSH (22/tcp) queda abierto (ADR-0014).
 #
 # Salidas principales:
-#     Ficheros en /etc (fail2ban, sshd, sysctl, sudoers), /swapfile + su línea en /etc/fstab, reglas de UFW,
+#     Ficheros en /etc (fail2ban, sshd, sysctl, sudoers, nftables y su servicio de systemd), /swapfile + su
+#     línea en /etc/fstab, reglas de UFW,
 #     copia de lo sustituido en /var/backups/host-apply/<fecha>/ y mensajes OK/FAIL. Código de salida 0/1.
 #
 # Relación con otros componentes:
@@ -22,7 +24,8 @@ set -euo pipefail
 #     instalado coincide con el repositorio.
 #
 # Relación con la gobernanza:
-#     ADR-0016 (host hardening: versionado, idempotente, aplicado por make), ADR-0014 (solo SSH abierto).
+#     ADR-0016 (host hardening: versionado, idempotente, aplicado por make), ADR-0014 (solo SSH abierto),
+#     ADR-0023 (registro de las conexiones salientes de los contenedores).
 #
 # Observaciones:
 #     Idempotente: lo que ya coincide con el repo no se toca.
@@ -192,10 +195,41 @@ apply_sudoers() {
   install_checked "$src" /etc/sudoers.d/monitoring-audit 0440 "visudo -c" || true
 }
 
+# ==========================================
+# Registro de las conexiones salientes de los contenedores (ADR-0023)
+# ==========================================
+
+apply_egress() {
+  local changed=0
+  command -v nft >/dev/null || fail "nftables no está instalado"
+  mkdir -p /etc/monitoring
+
+  # nft -c comprueba la sintaxis sin cargar nada
+  if install_checked "${HOST_DIR}/nftables/monitoring-egress.nft" /etc/monitoring/egress.nft 0644 \
+      "nft -c -f /etc/monitoring/egress.nft"; then
+    changed=1
+  fi
+  if install_checked "${HOST_DIR}/systemd/monitoring-egress.service" /etc/systemd/system/monitoring-egress.service 0644 \
+      "test -s /etc/systemd/system/monitoring-egress.service"; then
+    systemctl daemon-reload
+    changed=1
+  fi
+
+  systemctl enable --quiet monitoring-egress
+  if [ "$changed" -eq 1 ] || ! systemctl is-active --quiet monitoring-egress; then
+    systemctl restart monitoring-egress
+    ok "egress: servicio monitoring-egress (re)cargado"
+  fi
+  systemctl is-active --quiet monitoring-egress || fail "egress: el servicio monitoring-egress no está activo"
+  nft list table inet monitoring_egress >/dev/null 2>&1 || fail "egress: falta la tabla inet monitoring_egress"
+  ok "egress: registro de conexiones salientes activo (solo registra, no bloquea)"
+}
+
 echo "=== HOST APPLY (ADR-0016) ==="
 apply_fail2ban
 apply_ssh
 apply_ufw
 apply_swap
 apply_sudoers
+apply_egress
 echo "[OK] host-apply completado"

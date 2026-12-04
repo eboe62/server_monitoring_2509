@@ -1308,7 +1308,8 @@ audit-host-hardening:
 	@bash ops/audit/check_host_hardening.sh
 
 # Configuración del host que Compose no puede declarar (ADR-0016 regla 5): fail2ban, SSH (sin root),
-# UFW (solo 22/tcp), swap de 1 GiB con swappiness 10 y sudo sin contraseña para dos consultas de la auditoría.
+# UFW (solo 22/tcp), swap de 1 GiB con swappiness 10, sudo sin contraseña para dos consultas de la auditoría
+# y el registro de las conexiones salientes de los contenedores (ADR-0023).
 # Se ejecuta a mano en el servidor cuando cambia ops/host/, ANTES de make deploy (su auditoría comprueba
 # que lo instalado coincide con el repo). Pide la contraseña de sudo: por eso no va dentro de deploy.
 .PHONY: host-apply

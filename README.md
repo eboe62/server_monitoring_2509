@@ -242,7 +242,7 @@ Scripts:
 
 ### 🧩 `observability`
 Stack **Promtail + Loki + Grafana** para centralizar logs.
-- `promtail-config.yml`: lee solo `auth.log`, `ufw.log` y `fail2ban.log` con el grupo `adm` (`group_add: "4"`) y etiqueta cada línea solo con `reason` (SSH aceptado / autenticación fallida / usuario inválido / desconexión / negociación fallida, sudo, fail2ban ban, bloqueo UFW, Otros). IP, usuario y puerto se extraen al consultar, no son etiquetas.
+- `promtail-config.yml`: lee solo `auth.log`, `ufw.log` y `fail2ban.log` con el grupo `adm` (`group_add: "4"`) y etiqueta cada línea solo con `reason` (SSH aceptado / autenticación fallida / usuario inválido / desconexión / negociación fallida, sudo, fail2ban ban, bloqueo UFW, salida de contenedor, Otros). IP, usuario y puerto se extraen al consultar, no son etiquetas.
 - `loki-config.yml`: la carga el `command:` del compose; datos en el volumen `loki-data` montado en `/loki`; retención de 8 días con el compactor. Chunks: se cierran tras 30 min sin líneas o a las 2 h (B10-4; antes 1 min/30 min daba ficheros de ~12 KB).
 - `grafana`: en `observability-net` y en `restricted-net` (solo para llegar a smtp-relay: `GF_SMTP_HOST=monitoring-smtp-relay:587`).
 - `config/grafana/` (B9-2): todo provisionado desde el repo; lo que se cambie en la interfaz no se guarda.
@@ -278,8 +278,10 @@ Endurecimiento del host (ADR-0016):
   | (en el script) | UFW | Solo `22/tcp` abierto al público (ADR-0014); cierra cualquier otra regla de entrada |
   | `sysctl/99-monitoring.conf` + (script) | `/etc/sysctl.d/`, `/swapfile`, `/etc/fstab` | Swap de 1 GiB con `vm.swappiness = 10`: colchón ante un pico simultáneo (los límites de los contenedores suman más que la RAM) |
   | `sudoers/monitoring-audit` | `/etc/sudoers.d/` | sudo sin contraseña solo para `crontab -l -u root` y `ufw status`, que usa la auditoría |
+  | `nftables/monitoring-egress.nft` + `systemd/monitoring-egress.service` | `/etc/monitoring/egress.nft`, `/etc/systemd/system/` | Registra (no bloquea) cada conexión nueva de un contenedor hacia fuera del host, con el prefijo `[UFW EGRESS]` para que llegue a `ufw.log` y a la Línea B (motivo "Salida de contenedor", panel "Salidas de contenedores"). Tabla nftables propia, cargada en cada arranque por el servicio (ADR-0023) |
 
 - `make host-apply` (en el servidor, pide la contraseña de sudo): valida cada fichero antes de activarlo (`fail2ban-client -t`, `sshd -t`, `visudo -cf`) y, si no es válido, deja el anterior; guarda lo sustituido en `/var/backups/host-apply/`; recarga sin cortar sesiones; es idempotente. Se ejecuta cuando cambia `ops/host/`, **antes** de `make deploy`. Mantén abierta la sesión SSH y prueba una nueva antes de cerrarla. Deshacer: borrar el fichero instalado y recargar el servicio (cada fichero lo indica en su cabecera);
+- salidas de los contenedores (ADR-0023): hoy solo se registran. Grafana y Loki no llaman a Grafana Labs (estadísticas y búsqueda de actualizaciones desactivadas); las salidas esperadas son el relay hacia Postmark (587) y la geolocalización de `monitoring-cron` hacia ipinfo.io (443). Deshacer el registro: `sudo systemctl disable --now monitoring-egress`;
 - servicios propios futuros (API, web): escuchan solo en `127.0.0.1` y se usan por túnel SSH, como Grafana. Abrir 80/443 exige enmendar ADR-0014;
 - si fail2ban banea tu propia IP, entra por la consola del droplet en el panel de DigitalOcean (no usa tu IP), **con tu usuario, no root**, y ejecuta `sudo fail2ban-client unban --all`;
 - `make deploy` termina con `make audit-host-hardening`, que da FAIL si el crontab del host tiene tareas del proyecto, si algún contenedor no tiene límites, si fail2ban/UFW no están activos, si UFW abre algo más que SSH, si falta el swap o si lo instalado por `make host-apply` no coincide con el repositorio.
