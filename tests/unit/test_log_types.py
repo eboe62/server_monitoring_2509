@@ -1,4 +1,4 @@
-"""Esquema de log_type (B10-1): el número ordena por gravedad.
+"""Esquema de log_type: el número ordena por gravedad.
 
 Hasta 05 nadie ha entrado; desde 06, sí. Se lee el código sin importarlo
 (los ingestores necesitan la BBDD y el entorno del contenedor).

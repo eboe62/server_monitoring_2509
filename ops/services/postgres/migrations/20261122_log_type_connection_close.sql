@@ -1,5 +1,5 @@
 -- ==========================================
--- Migración B10-1: 08_connection_out -> 05_connection_close
+-- Migración del 22/11/2026: 08_connection_out -> 05_connection_close
 -- ==========================================
 -- Esas filas son desconexiones antes de autenticarse ("Connection closed/reset",
 -- "Disconnected"), no conexiones salientes. El número ordena por gravedad:

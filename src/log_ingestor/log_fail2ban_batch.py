@@ -93,7 +93,7 @@ def get_log_lines():
         last_timestamp = datetime(1970, 1, 1, tzinfo=pytz.UTC)  # Valor por defecto
 
     pattern = r"^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2},[0-9]+"
-    # Incluye X.log.1 para no perder líneas en la rotación (B4)
+    # Incluye X.log.1 para no perder líneas en la rotación
     command = ["grep", "-h", "-E", pattern, *log_files_with_rotated(LOG_FILE)]
 
     try:

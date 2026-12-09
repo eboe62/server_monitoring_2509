@@ -205,7 +205,7 @@ POSTGRES_USER = user
 POSTGRES_PASSWORD = 999999999
 ```
 
-### 🔎 Análisis de datos con DBeaver (B9-1d, ADR-0014)
+### 🔎 Análisis de datos con DBeaver (ADR-0014)
 Postgres se publica solo en `127.0.0.1:5432` del servidor (`POSTGRES_HOST_PORT`): desde Internet sigue cerrado y se entra por túnel SSH, con un usuario de solo lectura.
 
 1. Contraseña, en PRO, elegida por el administrador (sin comillas simples ni `\`). `read -s` no la muestra ni la guarda en el historial:
@@ -234,8 +234,8 @@ Consumo de CPU y memoria de cada contenedor frente a su límite (manual, B5a):
 - `make docker-resources`: el host mide (`docker stats`/`inspect`) y `docker_resources.py` evalúa dentro de monitoring-cron; correo solo si se supera el 80 %
 - `ops/deployment/docker_resources.sh`: vista cruda en el host, sin evaluación
 - Correo diario (B5b): sección "Recursos" en `alert_risk` con memoria, pico, OOM y CPU frenada, leída del kernel (`/sys/fs/cgroup/system.slice:ro`, ADR-0031 §2) por `cgroup_resources.py`
-- Memoria real (B10-5): `memory.current` menos la caché de disco (`file` de `memory.stat`), que el kernel recupera solo. La fila sale en rojo si la real pasa del 80 % del límite (antes era el pico, que incluye la caché: Postgres salía en rojo sin riesgo), con OOM o con reinicio sin deploy.
-- "Reinicio sin deploy" (⚠️): un contenedor que arranca más de 5 min después del último deploy **o del último arranque del servidor** (B9-2d). Apagar y encender el droplet para un snapshot ya no avisa; un contenedor que se reinicia solo con el servidor en marcha, sí.
+- Memoria real (desde el 23/11/2026): `memory.current` menos la caché de disco (`file` de `memory.stat`), que el kernel recupera solo. La fila sale en rojo si la real pasa del 80 % del límite (antes era el pico, que incluye la caché: Postgres salía en rojo sin riesgo), con OOM o con reinicio sin deploy.
+- "Reinicio sin deploy" (⚠️): un contenedor que arranca más de 5 min después del último deploy **o del último arranque del servidor**. Apagar y encender el droplet para un snapshot ya no avisa; un contenedor que se reinicia solo con el servidor en marcha, sí.
 Scripts:
 - `docker_resources.py` / `.sh`
 - Los límites se declaran en cada `compose.yml` (ADR-0016); no hay script que los reajuste
@@ -243,14 +243,14 @@ Scripts:
 ### 🧩 `observability`
 Stack **Promtail + Loki + Grafana** para centralizar logs.
 - `promtail-config.yml`: lee solo `auth.log`, `ufw.log` y `fail2ban.log` con el grupo `adm` (`group_add: "4"`) y etiqueta cada línea solo con `reason` (SSH aceptado / autenticación fallida / usuario inválido / desconexión / negociación fallida, sudo, fail2ban ban, bloqueo UFW, salida de contenedor, Otros). IP, usuario y puerto se extraen al consultar, no son etiquetas.
-- `loki-config.yml`: la carga el `command:` del compose; datos en el volumen `loki-data` montado en `/loki`; retención de 8 días con el compactor. Chunks: se cierran tras 30 min sin líneas o a las 2 h (B10-4; antes 1 min/30 min daba ficheros de ~12 KB).
+- `loki-config.yml`: la carga el `command:` del compose; datos en el volumen `loki-data` montado en `/loki`; retención de 8 días con el compactor. Chunks: se cierran tras 30 min sin líneas o a las 2 h (desde el 22/11/2026; antes 1 min/30 min daba ficheros de ~12 KB).
 - `grafana`: en `observability-net` y en `restricted-net` (solo para llegar a smtp-relay: `GF_SMTP_HOST=monitoring-smtp-relay:587`).
-- `config/grafana/` (B9-2): todo provisionado desde el repo; lo que se cambie en la interfaz no se guarda.
+- `config/grafana/`: todo provisionado desde el repo; lo que se cambie en la interfaz no se guarda.
   - Panel **"Seguridad del host"** (carpeta Seguridad): totales por tipo, SSH por tipo, bloqueos UFW y baneos, top 5 IPs SSH, top 5 puertos UFW y accesos de administración.
-  - **Resumen semanal**: jueves a las 21:00 UTC (B10-8; antes el viernes), un correo con 7 días por tipo, top 5 IPs y top 5 puertos. Se silencia fuera de la franja 21:00–21:05 (una sola revisión del grupo cae dentro: un correo).
-  - **Ráfaga SSH**: más de 50 fallos o usuarios inválidos en 10 min (umbral sobre datos de PRO: mediana 5, p95 15, máximo 103). Desde B10-9 (opción b) no manda correo: se ve en el panel "Ráfagas SSH" (línea roja = umbral) y en Alertas de Grafana. Antes llegaba a diario (79-94 intentos).
-  - **Regla en error** (B10-3): si la regla de ráfaga no se puede evaluar durante 15 min (Loki caído o consultas cortadas), llega "⚠️ Regla de Grafana en error" por correo (ruta propia, como mucho uno al día). Las 3 reglas del resumen no avisan: un fallo suyo se ve en el propio correo del jueves.
-  - Rendimiento (B9-2b): Loki tarda ~25 s en 7 días, así que el datasource espera hasta 120 s y las alertas hasta 2 min (`GF_UNIFIED_ALERTING_EVALUATION_TIMEOUT`); el resumen se evalúa cada hora y la ráfaga cada 5 min; el panel abre con 24 h (7 días se elige arriba). Loki parte las consultas en trozos de 24 h y admite 2048 en cola (B9-2c).
+  - **Resumen semanal**: jueves a las 21:00 UTC (desde el 26/11/2026; antes el viernes), un correo con 7 días por tipo, top 5 IPs y top 5 puertos. Se silencia fuera de la franja 21:00–21:05 (una sola revisión del grupo cae dentro: un correo).
+  - **Ráfaga SSH**: más de 50 fallos o usuarios inválidos en 10 min (umbral sobre datos de PRO: mediana 5, p95 15, máximo 103). Desde el 26/11/2026 no manda correo: se ve en el panel "Ráfagas SSH" (línea roja = umbral) y en Alertas de Grafana. Antes llegaba a diario (79-94 intentos).
+  - **Regla en error**: si la regla de ráfaga no se puede evaluar durante 15 min (Loki caído o consultas cortadas), llega "⚠️ Regla de Grafana en error" por correo (ruta propia, como mucho uno al día). Las 3 reglas del resumen no avisan: un fallo suyo se ve en el propio correo del jueves.
+  - Rendimiento: Loki tarda ~25 s en 7 días, así que el datasource espera hasta 120 s y las alertas hasta 2 min (`GF_UNIFIED_ALERTING_EVALUATION_TIMEOUT`); el resumen se evalúa cada hora y la ráfaga cada 5 min; el panel abre con 24 h (7 días se elige arriba). Loki parte las consultas en trozos de 24 h y admite 2048 en cola.
   - Destinatario: `ALERT_EMAIL_TO` del `.env` de observability. `for: 5m` en las reglas evita que, en el primer arranque, una alerta salga por el contacto de ejemplo de Grafana.
   - Acceso, por túnel SSH (Grafana solo escucha en `127.0.0.1:3001`): `ssh -L 3001:127.0.0.1:3001 vps-server` y abrir `http://localhost:3001`.
 
@@ -286,6 +286,25 @@ Endurecimiento del host (ADR-0016):
 - si fail2ban banea tu propia IP, entra por la consola del droplet en el panel de DigitalOcean (no usa tu IP), **con tu usuario, no root**, y ejecuta `sudo fail2ban-client unban --all`;
 - `make deploy` termina con `make audit-host-hardening`, que da FAIL si el crontab del host tiene tareas del proyecto, si algún contenedor no tiene límites, si fail2ban/UFW no están activos, si UFW abre algo más que SSH, si falta el swap o si lo instalado por `make host-apply` no coincide con el repositorio.
 - `make deploy` recrea siempre todos los contenedores (`--force-recreate`): así arrancan con los ficheros de configuración del disco aunque el compose no cambie. Los datos están en volúmenes; Postgres y el relay se cortan unos segundos.
+
+### Mantenimiento del sistema operativo
+- **Automático:** `unattended-upgrades` aplica cada día (hacia las 06:30 UTC) solo los parches de seguridad de Ubuntu (`noble-security` y ESM). No instala las correcciones normales (`noble-updates`) ni reinicia el servidor.
+- **Manual:** una vez al mes, la primera semana, y además cuando el aviso al entrar por SSH muestre actualizaciones de seguridad que lleven varios días sin aplicarse.
+- **Procedimiento** (en el servidor, con un snapshot del droplet hecho antes):
+  1. Elegir un hueco libre del cron: los trabajos corren a los :x0, :x2, :x4 y :x6 de cada decena de minutos, así que se empieza a los :x7. Nunca el jueves de 20:50 a 21:15 UTC (resumen semanal, backup y alert_risk).
+  2. Comprobar que el servicio `nftables` de Ubuntu sigue desactivado. Si estuviera activo y se reiniciara al actualizar, su `/etc/nftables.conf` borraría todas las reglas (Docker, UFW, fail2ban y el registro de salidas):
+     ```bash
+     systemctl is-active --quiet nftables && echo "PARA: nftables activo" || echo "OK"
+     ```
+  3. Actualizar conservando la configuración local y sin reinicios automáticos de servicios (`needrestart` solo los lista):
+     ```bash
+     sudo apt-get update -q
+     sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade
+     ```
+  4. Si queda `/var/run/reboot-required` o `sudo needrestart -b -r l` lista servicios, reiniciar con `sudo reboot` en otro hueco :x7. Los contenedores y el registro de salidas vuelven solos.
+  5. Comprobar: `docker ps` (todos `healthy`), `systemctl is-active fail2ban ssh monitoring-egress` y `make audit-host-hardening`.
+- **Es normal** que queden paquetes "deferred due to phasing" (Ubuntu los libera poco a poco; entran en una actualización posterior) y que `fwupd` quede retenido (actualiza firmware de máquinas físicas; no se usa en un droplet).
+- **Ubuntu Pro (ESM Apps)** daría parches garantizados a paquetes de *universe* como `docker.io` y `fail2ban`, pero no se usa: exige una cuenta en Canonical y añade una conexión saliente del host. Se puede activar puntualmente (`sudo pro attach`) y quitar después (`sudo pro detach`) si apareciera una vulnerabilidad grave sin parche público.
 
 ---
 
@@ -392,7 +411,7 @@ quedan las dos (original y _restored) para compararlas o copiar datos de una a o
 make backup-fetch                # descarga, verifica sha256 y conserva los 2 últimos en /mnt/d/DataBase/BackUps
 # Variables: PRO_SSH=vps-server (alias de ~/.ssh/config de Windows), LOCAL_BACKUP_DIR, KEEP=2
 # La rotación solo mira monitoring_db-*.backup de esa carpeta: lo que esté en subcarpetas no se toca.
-# Cuándo: después del backup semanal (jueves 21:05 UTC); lo recuerda el resumen semanal de Grafana (B10-7).
+# Cuándo: después del backup semanal (jueves 21:05 UTC); lo recuerda el resumen semanal de Grafana.
 
 ▶️ Sustituir producción por la copia restaurada (manual, a propósito, paso a paso)
 # 0. Antes: make restore-backup terminado en [OK] y un snapshot reciente del droplet
@@ -403,13 +422,13 @@ docker exec monitoring-postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USE
 docker exec monitoring-postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -c "ALTER DATABASE \"${POSTGRES_DB}_restored\" RENAME TO \"$POSTGRES_DB\""'
 # 3. Arrancar y comprobar
 docker start monitoring-python monitoring-cron && make status
-# 3b. Si el backup es anterior al 22/11/2026 (B10-1), renombrar sus log_type antiguos
+# 3b. Si el backup es anterior al 22/11/2026, renombrar sus log_type antiguos
 make db-migrate-log-types
 # 4. Solo cuando todo funcione, borrar la antigua
 docker exec monitoring-postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE \"${POSTGRES_DB}_old\""'
 ```
 
-▶️ Nombres de log_type (B10-1)
+▶️ Nombres de log_type (22/11/2026)
 make db-migrate-log-types   # aplica funciones y renombra 08_connection_out -> 05_connection_close
 
 💡 El número del log_type ordena por gravedad: hasta 05 nadie ha entrado (02_no_negotiate,
@@ -460,7 +479,7 @@ make debug-shell STACK=xxx
 
 Fuera de alcance por ahora (pendiente para después de la implementación). La tabla
 `honeypot_logs` conserva sus datos antiguos; el código y la configuración del Honeypot de
-CapRover se retiraron en B10-6 (siguen en el historial de git).
+CapRover se retiraron el 22/11/2026 (siguen en el historial de git).
 
 
 ---
@@ -491,7 +510,7 @@ Incluye:
 
 -   [ ] Integración con Prometheus nativa\
 -   [ ] Exportación de métricas personalizadas\
--   [x] Dashboard Grafana dedicado (B9-2)\
+-   [x] Dashboard Grafana dedicado\
 -   [ ] Sistema de alertas extensible\
 -   [ ] Test unitarios completos del pipeline de ingesta
 

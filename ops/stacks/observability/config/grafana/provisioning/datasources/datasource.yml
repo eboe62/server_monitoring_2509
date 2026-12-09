@@ -1,6 +1,6 @@
 apiVersion: 1
 
-# uid fijo: lo referencian el panel y las reglas de alerta provisionadas (B9-2)
+# uid fijo: lo referencian el panel y las reglas de alerta provisionadas
 datasources:
   - name: Loki
     uid: loki
@@ -11,5 +11,5 @@ datasources:
     editable: false
     jsonData:
       # Loki (0,5 CPU) tarda ~25 s en 7 días: con el límite por defecto (30 s) las consultas
-      # del panel y del resumen semanal se cortaban (504) (B9-2b)
+      # del panel y del resumen semanal se cortaban (504)
       timeout: 120

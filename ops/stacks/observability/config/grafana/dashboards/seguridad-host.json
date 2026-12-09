@@ -3,7 +3,7 @@
   "title": "Seguridad del host",
   "tags": [
     "seguridad",
-    "B9-2"
+    "linea-b"
   ],
   "timezone": "utc",
   "schemaVersion": 39,
@@ -270,7 +270,7 @@
     {
       "type": "timeseries",
       "title": "Ráfagas SSH: fallos o usuario inválido por 10 min (umbral 50)",
-      "description": "Opción (b) del aviso de ráfaga (B10-9): solo en el panel, sin correo. Línea roja = umbral 50 de la regla rafaga-ssh.",
+      "description": "Aviso de ráfaga: solo en el panel, sin correo. Línea roja = umbral 50 de la regla rafaga-ssh.",
       "targets": [
         {
           "refId": "A",
@@ -422,5 +422,5 @@
       }
     }
   ],
-  "description": "Línea B (B9-2): SSH, UFW y fail2ban desde Loki. Provisionado desde el repo; los cambios en la interfaz no se guardan. Rango por defecto 24 h: 7 días tarda ~25 s en Loki (B9-2b)."
+  "description": "Línea B: SSH, UFW y fail2ban desde Loki. Provisionado desde el repo; los cambios en la interfaz no se guardan. Rango por defecto 24 h: 7 días tarda ~25 s en Loki."
 }

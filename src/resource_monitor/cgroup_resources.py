@@ -14,13 +14,13 @@ Sin Docker: el cron monta en solo lectura /sys/fs/cgroup/system.slice -> /host/c
   cpu.stat         "nr_throttled" y "throttled_usec": cuánto le ha frenado su límite de CPU
 
 Los contadores empiezan en 0 cada vez que el contenedor arranca.
-Memoria real (B10-5) = memory.current - file: lo que el contenedor no puede soltar. El pico
+Memoria real = memory.current - file: lo que el contenedor no puede soltar. El pico
 (memory.peak) incluye la caché y no hay "pico real" en el kernel: el rojo usa la memoria real al
 leer; si un pico real llega al límite, el kernel mata el proceso y queda como OOM (también en rojo).
 Sin memory.stat se vuelve al criterio anterior (pico > 80 %).
 "Reinicio sin deploy": arranque más de 5 min después del último deploy O del último arranque del
 servidor (btime de /proc/stat, que no está aislado por contenedor: es el del host). Así, apagar y
-encender el droplet para un snapshot no cuenta como reinicio (B9-2d).
+encender el droplet para un snapshot no cuenta como reinicio.
 El kernel solo conoce el id; el nombre sale de containers.map, que escribe el host al final
 de make deploy (docker ps --no-trunc). Si falta, se muestra el id corto.
 """
@@ -150,7 +150,7 @@ def evaluate(name, raw, map_time):
     mem_file = raw.get("mem_file")
     real = max(raw["mem_current"] - mem_file, 0) if (raw["mem_current"] is not None and mem_file is not None) else None
     real_pct = (real / raw["mem_max"] * 100) if (real is not None and raw["mem_max"]) else None
-    # Rojo por memoria: la real si se conoce; si no, el pico (criterio anterior a B10-5)
+    # Rojo por memoria: la real si se conoce; si no, el pico (criterio anterior al 23/11/2026)
     mem_pct = real_pct if real is not None else peak_pct
     started = raw["started"]
     restarted = bool(

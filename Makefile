@@ -244,7 +244,7 @@ test:
 
 .PHONY: clean-dangling validate-dockerfiles
 
-# Al final de make deploy (B10-6): cada build deja sin etiqueta la imagen anterior de python y cron.
+# Al final de make deploy: cada build deja sin etiqueta la imagen anterior de python y cron.
 # Solo borra imágenes sin etiqueta y sin contenedor; para volver atrás se usa git y se reconstruye.
 clean-dangling:
 	@echo "Cleaning dangling images (docker image prune -f)"
@@ -597,7 +597,7 @@ test-observability-core:
 	@echo "[OK] Loki accesible"
 	@echo ""
 
-	@echo "[2] Generando línea REAL en auth.log (logger, sin sudo; Promtail solo lee auth/ufw/fail2ban, B10-6)"
+	@echo "[2] Generando línea REAL en auth.log (logger, sin sudo; Promtail solo lee auth/ufw/fail2ban)"
 	@logger -p auth.info "loki_test_$$(date +%s)"
 	@echo ""
 
@@ -1161,7 +1161,7 @@ deploy: monitoring-networks build deploy-infra deploy-services containers-map de
 
 # 🔑 Infra primero (correcto según ADR-0008)
 # --force-recreate: un fichero de configuración montado (promtail, loki, grafana, relay) puede
-# cambiar sin que cambie el compose; sin recrear, el contenedor seguiría con la configuración vieja (B9-1c).
+# cambiar sin que cambie el compose; sin recrear, el contenedor seguiría con la configuración vieja.
 deploy-infra:
 	@echo "=== [DEPLOY] Infra stacks ==="
 	@set -e; \
@@ -1216,7 +1216,7 @@ deploy-validate:
 	@echo "[OK] validación completada"
 
 # ------------------------------------------
-# BBDD: aplicar funciones a una BBDD existente (B4)
+# BBDD: aplicar funciones a una BBDD existente
 # ------------------------------------------
 # init/ solo se ejecuta cuando la BBDD está vacía. Este paso es manual y explícito:
 # carga 02_functions.sql (CREATE OR REPLACE: se puede repetir sin efectos secundarios).
@@ -1229,12 +1229,12 @@ db-apply-functions:
 	@docker exec monitoring-postgres sh -c 'psql -tA -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "SELECT CASE WHEN prosrc LIKE '"'"'%pg_advisory_xact_lock%'"'"' THEN '"'"'[OK] update_attacking_no() con turno (advisory lock)'"'"' ELSE '"'"'[ERROR] update_attacking_no() sin turno'"'"' END FROM pg_proc WHERE proname = '"'"'update_attacking_no'"'"';"'
 
 # ------------------------------------------
-# BBDD: migración de nombres de log_type (B10-1): manual, después de make deploy
+# BBDD: migración de nombres de log_type (22/11/2026): manual, después de make deploy
 # ------------------------------------------
 # Primero las funciones (ranking con el nombre nuevo) y luego los datos.
 # Se puede repetir: la segunda vez renombra 0 filas.
 
-MIGRATION_LOG_TYPES = ops/services/postgres/migrations/b10_1_connection_close.sql
+MIGRATION_LOG_TYPES = ops/services/postgres/migrations/20261122_log_type_connection_close.sql
 
 .PHONY: db-migrate-log-types
 
@@ -1244,7 +1244,7 @@ db-migrate-log-types: db-apply-functions
 	@docker exec monitoring-postgres sh -c 'psql -tA -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "SELECT CASE WHEN (SELECT COUNT(*) FROM attacking_logs WHERE log_type = '"'"'08_connection_out'"'"') + (SELECT COUNT(*) FROM honeypot_logs WHERE log_type = '"'"'08_connection_out'"'"') = 0 THEN '"'"'[OK] sin filas 08_connection_out'"'"' ELSE '"'"'[ERROR] quedan filas 08_connection_out'"'"' END;"'
 
 # ------------------------------------------
-# Prueba de restauración del último backup (B8, ADR-0009): manual
+# Prueba de restauración del último backup (ADR-0009): manual
 # ------------------------------------------
 # El host solo orquesta (docker exec); el script corre dentro de monitoring-cron, con el mismo
 # cliente que hizo el pg_dump, y restaura en una BBDD paralela. Nunca modifica la de producción;
@@ -1262,14 +1262,14 @@ restore-backup:
 restore-backup-clean:
 	@docker exec -i -e CLEAN=1 monitoring-cron bash -s < $(RESTORE_SCRIPT)
 
-# Usuario de solo lectura para el análisis de datos (B9-1d, ADR-0014): lo lanza make deploy.
+# Usuario de solo lectura para el análisis de datos (ADR-0014): lo lanza make deploy.
 # El script corre dentro de monitoring-postgres (socket local); sin el fichero
 # ops/services/postgres/secrets/postgres_ro_password avisa y no hace nada.
 .PHONY: postgres-readonly-role
 postgres-readonly-role:
 	@docker exec -i monitoring-postgres bash -s < ops/services/postgres/scripts/readonly_role.sh
 
-# Custodia local del último backup (B8, ADR-0009). Se ejecuta en el EQUIPO LOCAL (WSL), no en PRO:
+# Custodia local del último backup (ADR-0009). Se ejecuta en el EQUIPO LOCAL (WSL), no en PRO:
 # descarga por SSH (alias de ~/.ssh/config de Windows), verifica sha256 y conserva los 2 últimos.
 #   make backup-fetch                     (PRO_SSH=vps-server, LOCAL_BACKUP_DIR=/mnt/d/DataBase/BackUps, KEEP=2)
 .PHONY: backup-fetch
@@ -1297,7 +1297,7 @@ docker-resources:
 # Runtime hardening
 # ------------------------------------------
 # Los límites de CPU/memoria se declaran en cada compose.yml (ADR-0016 regla 4);
-# audit-host-hardening comprueba que existen. runtime-apply se retiró en B6.
+# audit-host-hardening comprueba que existen. runtime-apply se retiró el 9/11/2026.
 
 .PHONY: audit-host-hardening
 

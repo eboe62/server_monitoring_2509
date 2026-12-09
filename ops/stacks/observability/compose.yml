@@ -17,7 +17,7 @@ services:
     command: -config.file=/etc/promtail/promtail-config.yml
 
     # Grupo adm (gid 4) del host: auth.log, ufw.log y fail2ban.log son 640 :adm.
-    # Con cap_drop ALL, root no puede saltarse esos permisos y Promtail no los leía (B9-1, ADR-0022).
+    # Con cap_drop ALL, root no puede saltarse esos permisos y Promtail no los leía (ADR-0022).
     group_add:
       - "4"
 
@@ -62,9 +62,9 @@ services:
 
     volumes:
       - ./config/loki-config.yml:/etc/loki/loki-config.yml:ro  # Configuración de Loki
-      # Datos en /loki: el volumen hereda el dueño 'loki' (uid 10001) de la imagen (B9-1)
+      # Datos en /loki: el volumen hereda el dueño 'loki' (uid 10001) de la imagen
       - loki-data:/loki
-    # Sin esta línea la imagen usa su local-config.yaml y loki-config.yml se ignora (B9-1)
+    # Sin esta línea la imagen usa su local-config.yaml y loki-config.yml se ignora
     command: -config.file=/etc/loki/loki-config.yml
     ports:
   #      Sin exposición de puertos (solo red interna observability-net)
@@ -104,7 +104,7 @@ services:
 #    network_mode: host  # importante para acceso a localhost:2526 y 127.0.0.1 pero innecesario si accedemos por red Docker
     volumes:
       - grafana-data:/var/lib/grafana  # Persistencia de dashboards y configuración interna
-      # Provisioning (B9-2): datasource Loki, panel "Seguridad del host" y alertas por correo.
+      # Provisioning: datasource Loki, panel "Seguridad del host" y alertas por correo.
       # Todo sale del repo; lo que se cambie en la interfaz no se guarda.
       # Solo estas tres carpetas: montar provisioning/ entera taparía plugins/ y notifiers/ de la imagen.
       - ./config/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
@@ -146,9 +146,9 @@ services:
       - GF_SMTP_FROM_NAME=${GF_SMTP_FROM_NAME}
 
       # Alertas: Grafana 10 usa Unified Alerting por defecto (GF_ALERTING_* era el sistema antiguo).
-      # Destinatario de las alertas provisionadas (config/grafana/provisioning/alerting, B9-2)
+      # Destinatario de las alertas provisionadas (config/grafana/provisioning/alerting)
       - ALERT_EMAIL_TO=${ALERT_EMAIL_TO}
-      # Las reglas del resumen consultan 7 días (~25 s en Loki); el límite por defecto es 30 s (B9-2b)
+      # Las reglas del resumen consultan 7 días (~25 s en Loki); el límite por defecto es 30 s
       - GF_UNIFIED_ALERTING_EVALUATION_TIMEOUT=2m
 
       # Sin llamadas a Grafana Labs (ADR-0023): estadísticas de uso y búsqueda de actualizaciones.
@@ -182,7 +182,7 @@ services:
 
     networks:
       - observability-net # Red de observabilidad (Grafana/Loki/Promtail)
-      - restricted-net    # Solo para llegar a smtp-relay (correo de alertas, B9-1, ADR-0021)
+      - restricted-net    # Solo para llegar a smtp-relay (correo de alertas, ADR-0021)
 
 volumes:
   loki-data:

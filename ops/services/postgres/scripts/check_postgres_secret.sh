@@ -86,7 +86,7 @@ if [ -f "$COMPOSE_FILE" ]; then
   fi
 
   # Check mount mapping
-  # Se monta la carpeta secrets/ entera (B9-1d): postgres_password y postgres_ro_password
+  # Se monta la carpeta secrets/ entera: postgres_password y postgres_ro_password
   if grep -q "\./secrets:/run/secrets:ro" "$COMPOSE_FILE" && grep -q "POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password" "$COMPOSE_FILE"; then
     echo "[OK] compose monta ./secrets en /run/secrets y lee /run/secrets/postgres_password"
   else

@@ -78,7 +78,7 @@ def test_reinicio_despues_del_deploy_cuenta_como_aviso():
 
 
 def test_snapshot_apagar_y_encender_no_es_reinicio(tmp_path):
-    """B9-2d: deploy, apagado para el snapshot y arranque 17 min después -> sin aviso."""
+    """Deploy, apagado para el snapshot y arranque 17 min después -> sin aviso."""
     root, mp = _tree(tmp_path, map_age_s=7200)                 # deploy hace 2 h
     boot = int(time.time() - 3600)                              # servidor encendido hace 1 h
     stat = tmp_path / "stat"
@@ -132,7 +132,7 @@ def test_cuerpo_incluye_recursos():
 
 
 # ==========================================
-# Memoria real = memory.current - file (B10-5)
+# Memoria real = memory.current - file
 # ==========================================
 
 def _scope_with_stat(tmp_path, current, peak, limit, file_bytes):
