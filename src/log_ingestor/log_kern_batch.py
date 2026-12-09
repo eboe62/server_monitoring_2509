@@ -9,7 +9,7 @@ from monitoring.common.config import log_files_with_rotated, log_info, connect_d
 LOG_FILE = "/var/log/kern.log"
 
 # Expresiones regulares para detectar eventos de red de Docker en kern.log.
-# B10-2: se retiran 10_trafic_blocked ("INPUT DROP", 0 líneas desde que existe UFW) y
+# 22/11/2026: se retiran 10_trafic_blocked ("INPUT DROP", 0 líneas desde que existe UFW) y
 # 15_port_scan (expresión sin ninguna coincidencia real). Los bloqueos de UFW los cuenta
 # la Línea B desde ufw.log; sus filas antiguas en kern_logs se conservan.
 # regex_patterns y pattern_names se emparejan por posición: cambiarlos juntos.
@@ -100,7 +100,7 @@ def get_log_lines():
 
     last_timestamp = get_last_timestamp()
     pattern = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]+[+-][0-9]{2}:[0-9]{2} .*'
-    # Incluye X.log.1 para no perder líneas en la rotación (B4)
+    # Incluye X.log.1 para no perder líneas en la rotación
     command = ["awk", f'/{pattern}/', *log_files_with_rotated(LOG_FILE)]
 
     try:

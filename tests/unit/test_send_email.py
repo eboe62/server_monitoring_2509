@@ -145,7 +145,7 @@ def _fake_dns(monkeypatch):
 
 
 def test_relay_logs_no_enganosos(monkeypatch, capsys, tmp_path):
-    """B7: en relay sin credenciales no se escribe 'Autenticando' ni el aviso de .env
+    """En relay sin credenciales no se escribe 'Autenticando' ni el aviso de .env
     cuando las variables del correo ya llegan por el entorno (caso de los contenedores)."""
     monkeypatch.setenv("SMTP_MODE", "relay")
     monkeypatch.delenv("SMTP_USER", raising=False)

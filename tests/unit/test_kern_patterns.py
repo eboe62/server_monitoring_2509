@@ -1,4 +1,4 @@
-"""Patrones de log_kern_batch (B10-2): emparejados por posición y sin código muerto.
+"""Patrones de log_kern_batch: emparejados por posición y sin código muerto.
 
 Se lee el código sin importarlo (el ingestor necesita la BBDD y el entorno del contenedor).
 """

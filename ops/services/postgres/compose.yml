@@ -16,11 +16,11 @@ services:
       - postgres-data:/var/lib/postgresql/data  # Persistencia de la BBDD de monitorización
       # Sin volumen de backups aquí: el backup lo hace monitoring-cron en el volumen monitoring-backups
       - ./init:/docker-entrypoint-initdb.d:ro
-      # Secretos en solo lectura: postgres_password (dueño) y postgres_ro_password (solo lectura, B9-1d).
+      # Secretos en solo lectura: postgres_password (dueño) y postgres_ro_password (solo lectura).
       # Se monta la carpeta, no cada fichero: un fichero que falta haría que Docker creara una carpeta.
       - ./secrets:/run/secrets:ro
     # Solo en loopback del host, para el análisis por túnel SSH con el usuario de solo lectura
-    # (ADR-0014, Amended B9-1d). Desde Internet sigue cerrado. Puerto configurable para no chocar en local.
+    # (ADR-0014, enmienda del 11/11/2026). Desde Internet sigue cerrado. Puerto configurable para no chocar en local.
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
     networks:

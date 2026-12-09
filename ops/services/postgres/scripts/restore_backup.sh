@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# restore_backup.sh — restaura un backup en una BBDD paralela <db>_restored (B8, ADR-0009).
+# restore_backup.sh — restaura un backup en una BBDD paralela <db>_restored (ADR-0009).
 #
 # Uso (desde el host):
 #   make restore-backup                         # último backup -> monitoring_db_restored

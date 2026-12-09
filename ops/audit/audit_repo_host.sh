@@ -285,7 +285,7 @@ echo ""
 
 info "Buscando docker.sock montado en algún compose (se ignoran comentarios)"
 
-# Solo compose.yml: buscar en todo el repo marcaba README, ADRs y este script (H6, B7)
+# Solo compose.yml: buscar en todo el repo marcaba README, ADRs y este script
 SOCK=$(git ls-files '*compose*.yml' | xargs -r grep -n "docker.sock" | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' || true)
 
 if [ -z "$SOCK" ]; then
@@ -338,7 +338,7 @@ echo ""
 
 info "Verificando secrets versionados"
 
-# Ficheros dentro de una carpeta secrets/ (secrets.py es código, no un secreto: H6, B7)
+# Ficheros dentro de una carpeta secrets/ (secrets.py es código, no un secreto)
 TRACKED_SECRETS=$(git ls-files | grep -E '(^|/)secrets/' || true)
 
 if [ -z "$TRACKED_SECRETS" ]; then
@@ -647,7 +647,7 @@ echo "C7 permisos scripts host hardening"
 # ==========================================
 echo ""
 
-# B6: configure_docker_limits.sh y apply_ssh_ratelimit.sh retirados (no tenían efecto).
+# 9/11/2026: configure_docker_limits.sh y apply_ssh_ratelimit.sh retirados (no tenían efecto).
 # Límites en Compose; fail2ban y UFW activos los comprueba make audit-host-hardening.
 info "Sin scripts de hardening en el host (ADR-0016): ver make audit-host-hardening"
 

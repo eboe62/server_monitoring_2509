@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# backup_fetch.sh — custodia local del último backup de PRO (B8, ADR-0009).
+# backup_fetch.sh — custodia local del último backup de PRO (ADR-0009).
 #
 # Se ejecuta en el EQUIPO DEL OPERADOR (WSL), nunca en el servidor:
 #   make backup-fetch

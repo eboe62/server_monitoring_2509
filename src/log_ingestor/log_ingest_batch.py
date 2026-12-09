@@ -21,7 +21,7 @@ regex_patterns = [
     r"\[(?P<log_ref>\d+)\]: (?P<reason>(Accepted publickey)) (?:for )?(?P<user>\S+) (?:with )?(?:from )?(?P<ip>[0-9.]+) port (?P<port>[0-9]+) ssh2: .+",
 ]
 # Nombres descriptivos para cada tipo de log. El número ordena por gravedad:
-# hasta 05 nadie ha entrado; desde 06, sí (B10-1).
+# hasta 05 nadie ha entrado; desde 06, sí.
 pattern_names = [
     "03_invalid_user",
     "05_connection_close",
@@ -93,7 +93,7 @@ def get_log_lines():
     last_timestamp = get_last_timestamp()
 
     pattern = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]+[+-][0-9]{2}:[0-9]{2} .*"
-    # Incluye X.log.1 para no perder líneas en la rotación (B4)
+    # Incluye X.log.1 para no perder líneas en la rotación
     command = ["grep", "-h", "-E", pattern, *log_files_with_rotated(LOG_FILE)]
 
     try:
