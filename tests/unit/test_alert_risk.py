@@ -1,4 +1,4 @@
-"""alert_risk (B4): clasificación con ADMIN_IPS y asunto del correo. Sin BBDD ni SMTP."""
+"""alert_risk: clasificación con ADMIN_IPS y asunto del correo. Sin BBDD ni SMTP."""
 from log_ingestor import alert_risk as ar
 
 

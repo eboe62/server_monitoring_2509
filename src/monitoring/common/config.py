@@ -127,7 +127,7 @@ def init_config(env_path: str = None, secrets_dir: str = None):
             log_info(f"[WARN] Error cargando .env ({env_path}): {e}")
     elif not (os.getenv("EMAIL_FROM") and os.getenv("EMAIL_TO")):
         # En los contenedores no hay .env: las variables llegan por compose. Solo se avisa
-        # si, además de no haber .env, faltan las variables que el correo necesita (B7).
+        # si, además de no haber .env, faltan las variables que el correo necesita.
         log_info(f"[WARN] .env no encontrado en {env_path} y faltan EMAIL_FROM/EMAIL_TO en el entorno")
 
     # Re-lectura de variables que podrían haber cambiado al cargar .env

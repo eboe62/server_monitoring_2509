@@ -1,5 +1,5 @@
 -- ==========================================
--- Funciones de monitoring_db (FASE 6, bloque B1)
+-- Funciones de monitoring_db (FASE 6)
 -- ==========================================
 -- Origen: función recuperada del dump monitoring_db-202601172205.backup.
 --
@@ -10,7 +10,7 @@
 --     (06_login_accepted > 04 > 03 > 02 > 05_connection_close) desde attacking_logs.
 -- alert_risk usa attacking_no para quedarse con un registro por origen.
 --
--- Concurrencia (B4): varios jobs de ingesta terminan casi a la vez y llaman a
+-- Concurrencia: varios jobs de ingesta terminan casi a la vez y llaman a
 -- esta función. Sin coordinación, cada uno bloquea filas que el otro necesita y
 -- Postgres aborta uno con "deadlock detected". pg_advisory_xact_lock es un
 -- "turno" con nombre: quien llega segundo espera a que el primero termine su

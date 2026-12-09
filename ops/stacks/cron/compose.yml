@@ -16,7 +16,7 @@ services:
       - ./.env
 
     volumes:
-      # Línea A (B2): lectura directa de los logs del host (auth, kern, fail2ban).
+      # Línea A: lectura directa de los logs del host (auth, kern, fail2ban).
       # Solo lectura: excepción aprobada en ops/audit/check_hostconfig.sh (ALLOWED_READONLY).
       # Es la misma fuente que lee Promtail (Línea B), pero cada línea la lee por su cuenta.
       - /var/log:/var/log:ro

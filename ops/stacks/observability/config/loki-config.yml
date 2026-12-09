@@ -1,5 +1,5 @@
 ---
-# Configuración de Loki (B9-1). La usa el contenedor por el 'command:' del compose: sin él,
+# Configuración de Loki. La usa el contenedor por el 'command:' del compose: sin él,
 # la imagen arranca con su /etc/loki/local-config.yaml y este fichero se ignora.
 # Datos en /loki: el volumen loki-data se monta ahí y hereda el dueño 'loki' (uid 10001) de la imagen.
 auth_enabled: false  # Autenticación deshabilitada
@@ -13,7 +13,7 @@ ingester:
       kvstore:
         store: inmemory         # Almacenamiento en memoria
       replication_factor: 1
-  # B10-4: con 1m/30m cada flujo (reason) cerraba un chunk casi cada minuto: 24.699 ficheros de
+  # Hasta el 22/11/2026, con 1m/30m cada flujo (reason) cerraba un chunk casi cada minuto: 24.699 ficheros de
   # ~12,6 KB de media en PRO (22/11) frente a los 512 KB objetivo. Con el WAL no se pierden líneas.
   # max_chunk_age < query_ingesters_within (3h por defecto): lo aún en memoria se sigue consultando.
   chunk_idle_period: 30m        # Tiempo inactivo antes de cerrar un chunk
@@ -46,17 +46,17 @@ limits_config:
   allow_structured_metadata: false
   reject_old_samples: true
   reject_old_samples_max_age: 72h   # al arrancar, Promtail no reenvía líneas de más de 3 días
-  retention_period: 192h            # 8 días: el resumen semanal ve la semana completa (B9)
+  retention_period: 192h            # 8 días: el resumen semanal ve la semana completa
   # Trozos de 24 h al consultar (por defecto 30 min): 7 días eran 336 trozos por panel, la cola se
-  # llenaba ("too many outstanding requests") y con 0,5 CPU tardaba ~25 s (B9-2c)
+  # llenaba ("too many outstanding requests") y con 0,5 CPU tardaba ~25 s
   split_queries_by_interval: 24h
   # Series por consulta (por defecto 500): el top 5 de puertos y de IPs cuenta antes cada valor
-  # distinto, y en 7 días los escáneres prueban más de 500 puertos (B9-2e)
+  # distinto, y en 7 días los escáneres prueban más de 500 puertos
   max_query_series: 20000
 #  max_streams_per_user: 50
 #  max_samples_per_stream: 1000
 
-# Cola de consultas: el panel lanza varias a la vez (por defecto 100 pendientes por usuario) (B9-2c)
+# Cola de consultas: el panel lanza varias a la vez (por defecto 100 pendientes por usuario)
 query_scheduler:
   max_outstanding_requests_per_tenant: 2048
 

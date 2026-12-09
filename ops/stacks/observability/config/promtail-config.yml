@@ -10,11 +10,11 @@ positions:
   filename: /var/lib/promtail/promtail-positions.yml  # Archivo para rastrear las posiciones de lectura de logs
 
 scrape_configs:
-# AUTH LOGS (host): solo los ficheros de seguridad: auth.log, ufw.log y fail2ban.log (B9-1b).
+# AUTH LOGS (host): solo los ficheros de seguridad: auth.log, ufw.log y fail2ban.log.
 # kern.log, cloud-init y droplet-agent quedan fuera: arranques del kernel y ruido. Los bloqueos
 # del cortafuegos llegan de ufw.log; los OOM los vigila la Línea A (cgroups).
 # Requiere el grupo adm en el contenedor (group_add "4" en el compose): son 640 :adm.
-# Es el único trabajo (B10-6): los logs de los contenedores (container_logs y honeypot) eran el 97 %
+# Es el único trabajo (desde el 22/11/2026): los logs de los contenedores (container_logs y honeypot) eran el 97 %
 # de lo que entraba en Loki y nada los usaba; se ven con docker logs.
 # Única etiqueta añadida: reason (pocos valores fijos). IP, usuario y puerto NO son etiquetas:
 # cada valor distinto crearía un flujo nuevo en Loki; se extraen al consultar (| regexp).
@@ -30,7 +30,7 @@ scrape_configs:
     pipeline_stages:
       # Ruido sin valor de seguridad: sesiones de cron/sudo y systemd-logind/polkitd (arranques,
       # apagados y cierres de sesión; la entrada ya cuenta como "SSH aceptado"). En fail2ban,
-      # "Found" repite cada fallo de SSH y "Unban" el fin de cada ban ya contado (B9-2).
+      # "Found" repite cada fallo de SSH y "Unban" el fin de cada ban ya contado.
       - drop:
           expression: "(pam_unix\\(.*?:session\\): session (opened|closed)|CRON|Session \\d+|New session \\d+|banner exchange|Server listening|systemd-logind|polkitd|fail2ban\\.filter .*\\] Found |fail2ban\\.actions .*\\] Unban )"
 

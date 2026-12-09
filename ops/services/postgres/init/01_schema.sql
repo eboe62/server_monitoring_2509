@@ -1,5 +1,5 @@
 -- ==========================================
--- Esquema de monitoring_db (FASE 6, bloque B1)
+-- Esquema de monitoring_db (FASE 6)
 -- ==========================================
 -- Se ejecuta automáticamente desde /docker-entrypoint-initdb.d solo cuando el
 -- volumen postgres_postgres-data está vacío. Con un volumen ya inicializado,

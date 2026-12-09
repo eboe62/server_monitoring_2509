@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# readonly_role.sh — usuario de solo lectura para el análisis de datos (DBeaver), B9-1d, ADR-0014.
+# readonly_role.sh — usuario de solo lectura para el análisis de datos (DBeaver), ADR-0014.
 #
 # Uso (desde el host; lo lanza make deploy):
 #   make postgres-readonly-role
