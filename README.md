@@ -320,18 +320,19 @@ nano ops/services/smtp_relay/.env
 
 Dar permisos a los scripts:
 chmod +x ./scripts/*.sh
-
+```
 
 ## Despliegue completo por stacks
 
 ```bash
 cd /opt/monitoring/
-make phase4-init
+make monitoring-networks
 make stack-up STACK=postgres
 make stack-up STACK=smtp_relay
 make stack-up STACK=python
 make stack-up STACK=cron
 make stack-up STACK=observability
+```
 
 Ejecuta la reconstrucción completa, levanta los servicios SMTP, Python, Cron.
 Tras el despliegue, verificar los contenedores activos:
@@ -354,7 +355,7 @@ make stack-restart STACK=xxx
 
 ## ▶️ Estado global
 
-make doctor
+make status
 
 Incluye:
 - Docker instalado
@@ -367,7 +368,7 @@ Incluye:
 
 ## ▶️ Salud de contenedores
 
-make health
+make debug-docker
 
 Verifica:
 - containers unhealthy
@@ -385,8 +386,6 @@ make stack-status STACK=xxx
 
 El proyecto incorpora un **Makefile global** que permite construir, desplegar y gestionar los contenedores principales sin necesidad de recordar comandos largos de Docker.
 Basta con anteponer la palabra `make` al comando correspondiente.
-
-```
 
 ## ▶️ Logs globales
 
@@ -437,7 +436,34 @@ es una entrada conseguida. 05_connection_close son desconexiones antes de autent
 ("Connection closed/reset", "Disconnected"), antes llamadas 08_connection_out.
 Una sola transacción e idempotente: se puede repetir. Los backups anteriores al 22/11/2026
 traen el nombre antiguo; tras restaurarlos en producción, repetir este paso.
+
+# ✅ Verificación del servidor
+
+Se ejecuta en el servidor después de cada despliegue o reinicio, y siempre que haya dudas. No modifica nada.
+
+```bash
+cd /opt/monitoring
+git status -sb; git log -1 --oneline          # árbol limpio y en master
+make status                                   # contenedores, redes, disco y volúmenes
+make audit                                    # repositorio, Compose, privilegios y seguridad
+make audit-host-hardening                     # cortafuegos, fail2ban, swap y configuración del host
+make test-aislamiento-red
+docker logs --since 48h monitoring-cron 2>&1 | grep -E "Traceback|Error|ERROR|WARN|No module" | sort | uniq -c | sort -rn | head -20
+docker exec monitoring-cron ls -la /backups   # copia del último jueves
 ```
+
+Otras pruebas, que se lanzan a propósito:
+
+| Comando | Precaución |
+|---|---|
+| `make test-resilience-completo` | Corta los servicios unos minutos; se recuperan solos |
+| `make -k test-smtp-all` y después `make debug-toolbox-down` | Envía correo real y gasta cuota del proveedor |
+| `make test-reproducibilidad`, `make test-SRE-completo` | **Nunca en el servidor:** borran la base de datos y las copias |
+
+La salida contiene IP y correos: no debe guardarse en ningún repositorio.
+
+---
+
 # 🔍 AUDITORÍA
 
 ## ▶️ Auditoría completa
