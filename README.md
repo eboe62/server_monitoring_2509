@@ -458,7 +458,7 @@ Otras pruebas, que se lanzan a propósito:
 |---|---|
 | `make test-resilience-completo` | Corta los servicios unos minutos; se recuperan solos |
 | `make -k test-smtp-all` y después `make debug-toolbox-down` | Envía correo real y gasta cuota del proveedor |
-| `make test-reproducibilidad`, `make test-SRE-completo` | **Nunca en el servidor:** borran la base de datos y las copias |
+| `make test-reproducibilidad`, `make test-SRE-completo` (SRE: Site Reliability Engineering, ingeniería de fiabilidad de sitios) | **Nunca en el servidor:** borran la base de datos y las copias |
 
 La salida contiene IP y correos: no debe guardarse en ningún repositorio.
 
