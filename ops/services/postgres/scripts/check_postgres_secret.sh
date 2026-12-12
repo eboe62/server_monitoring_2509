@@ -28,10 +28,12 @@ else
 
   # File perms
   PERMS_FILE=$(stat -c "%a" "$SECRET_FILE" || echo 0)
-    if [ "$PERMS_FILE" -gt 600 ]; then
-    echo "[WARN] Permisos del fichero secreto: $PERMS_FILE; se recomienda 600"
+  GID_FILE=$(stat -c "%g" "$SECRET_FILE" || echo 0)
+  # monitoring-cron lo lee con el grupo 10001 (appuser de su imagen): 640 y ese grupo
+  if [ "$PERMS_FILE" = "640" ] && [ "$GID_FILE" = "10001" ]; then
+    echo "[OK] Permisos del fichero secreto: $PERMS_FILE, grupo $GID_FILE"
   else
-    echo "[OK] Permisos del fichero secreto: $PERMS_FILE"
+    echo "[WARN] Permisos del fichero secreto: $PERMS_FILE, grupo $GID_FILE; deben ser 640 y grupo 10001 (monitoring-cron lo lee)"
   fi
 fi
 

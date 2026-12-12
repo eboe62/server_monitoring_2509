@@ -138,13 +138,16 @@ Este modelo es intencional y aceptado como parte del alcance PRO.
 
 ⏱️ **Cron / Supercronic Jobs**
 
-Tareas programadas en `ops/cron/monitoring.cron`:
+Tareas programadas en `ops/stacks/cron/monitoring.cron` (horario UTC):
 
-| Frecuencia | Script | Descripción |
+| Frecuencia | Tarea | Descripción |
 |-------------|---------|-------------|
-| Diario | `auditoria_binarios.sh` | Verificación de integridad de binarios |
-| Cada 10 min | `log_ingest_batch.sh` | Ingesta de logs del sistema |
-| 10:00 / 22:00 | `alert_risk.sh` | Envío de alertas de riesgo |
+| Cada 10 min, en :x0 | `log_ingest_batch` | Ingesta de `auth.log` |
+| Cada 10 min, en :x2 | `log_fail2ban_batch` | Ingesta de `fail2ban.log` |
+| Cada 10 min, en :x4 | `log_kern_batch` | Ingesta de `kern.log` |
+| Cada 10 min, en :x6 | `log_ip_geolocation` | País y ciudad de las IP nuevas |
+| Diaria, 21:10 | `alert_risk` | Revisión del riesgo; correo si hay algo urgente o toca el tranquilo |
+| Semanal, jueves 21:05 | `backup_postgres.py` | Copia de la base de datos; correo solo si falla |
 
 
 Modelo de programación de tareas
