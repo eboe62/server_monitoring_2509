@@ -1,9 +1,6 @@
 # Horario en UTC (zona horaria del contenedor). 21:00 UTC = 22:00 en España en invierno, 23:00 en verano.
 # Cuota de correo limitada (Postmark gratuito): alert_risk (lo urgente el mismo día; el correo tranquilo cada 3 días) y backup semanal (solo si falla).
 
-# Auditoria de Binarios (con log propio)
-0 11 * * * python3 -m log_ingestor.auditoria_binarios
-
 # Recursos Docker (B5a): sin job aquí. Este contenedor no tiene acceso a Docker (ni socket ni cliente);
 # la medición la hace el host y se lanza a mano: make docker-resources
 
