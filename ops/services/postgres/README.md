@@ -56,7 +56,8 @@ Secretos y flujo recomendado
 mkdir -p ops/services/postgres/secrets
 chmod 700 ops/services/postgres/secrets
 printf '%s' 'PASSWORD' > ops/services/postgres/secrets/postgres_password
-chmod 600 ops/services/postgres/secrets/postgres_password
+sudo chgrp 10001 ops/services/postgres/secrets/postgres_password   # grupo del usuario de monitoring-cron
+chmod 640 ops/services/postgres/secrets/postgres_password
 ```
 
 Verificaciones rápidas

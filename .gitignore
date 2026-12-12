@@ -67,7 +67,7 @@ AI_ENTRYPOINT.md
 *.bak
 *.dump
 *.sql
-# Excepción: esquema declarativo de Postgres (FASE 6). Debe ir después de *.sql
+# Excepción: esquema declarativo de Postgres. Debe ir después de *.sql
 !ops/services/postgres/init/*.sql
 # Excepción: migraciones versionadas
 !ops/services/postgres/migrations/*.sql

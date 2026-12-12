@@ -1,5 +1,5 @@
 -- ==========================================
--- Funciones de monitoring_db (FASE 6)
+-- Funciones de monitoring_db
 -- ==========================================
 -- Origen: función recuperada del dump monitoring_db-202601172205.backup.
 --
