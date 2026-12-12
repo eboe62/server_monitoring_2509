@@ -1,5 +1,4 @@
-# Proyecto Monitoring Stack 2511
-# DigitalOcean (v251120)
+# server_monitoring — monitorización de un servidor en DigitalOcean
 
 ![Python](https://img.shields.io/badge/Python-3.12-blue.svg)
 ![Docker](https://img.shields.io/badge/Docker-enabled-0db7ed.svg)
@@ -10,7 +9,7 @@
 
 ## 📖 Descripción general
 
-**Monitoring Stack 2511** es una plataforma modular de **monitorización y observabilidad 100% contenerizada (IaC = Infrastructure as Code)** para servidores Linux desplegada en un servidor **DigitalOcean**.
+**server_monitoring** es una plataforma modular de **monitorización y observabilidad 100% contenerizada (IaC = Infrastructure as Code)** para servidores Linux desplegada en un servidor **DigitalOcean**.
 
 Incluye:
 - Observabilidad (Grafana + Loki + Promtail)
@@ -65,31 +64,16 @@ Runtime Interno (Infra-Stacks)
 ------------------------------------------------------------------------
 
 ## 🏗️ Infraestructura
-- Denominación:         `eob-250501a`
-- Proveedor:            DigitalOcean
-- Tipo de servidor:     Droplet virtualizado (KVM) – "DO-Regular"
-- Arquitectura:         x86_64
-- Sistema operativo:    Ubuntu 24.04.1 LTS (Noble Numbat)
-- CPU:                  1 vCPU (Intel • KVM • modelo DO-Regular)
-- RAM:                  2 GB
-- Almacenamiento:       48 GB SSD (ext4) → /dev/vda1
-- ip pública:           165.22.87.56
-- Disk: 48GB SSD
-- Ruta: /opt/monitoring
 
-Repositorio:
-[https://github.com/eboe62/server_monitoring_2509.git](https://github.com/eboe62/server_monitoring_2509.git)
-Rama: `develop`
+| | |
+|---|---|
+| Servidor | Droplet de DigitalOcean (máquina virtual KVM), x86_64, 1 vCPU y 2 GB de RAM |
+| Sistema operativo | Ubuntu 24.04 LTS |
+| Disco | 48 GB SSD |
+| Ruta del proyecto | `/opt/monitoring` |
+| Repositorio | [server_monitoring_2509](https://github.com/eboe62/server_monitoring_2509), rama `master` en el servidor |
 
----
-
-## ⚙️ Requisitos previos
-
-- Docker
-- Docker Compose v2
-- Git
-- Python ≥ 3.12
-- Acceso root al servidor
+La IP del servidor no se escribe en el repositorio: vive en `~/.ssh/config` del equipo del administrador, con el alias `vps-server`.
 
 ---
 
@@ -100,12 +84,12 @@ Rama: `develop`
     ├ Makefile                  # Tareas de build/despliegue
     ├ requirements.txt          # Dependencias Python
     ├ ai/                       # Gobernanza IA (repo governance_ia_2607, make ai-setup)
-    ├ config/                   # Configuración (Loki, Promtail…)
     ├ docs/                     # Documentación técnica y ADRs (repo governance_ia_docs_2609, make ai-setup)
     ├ ops/                      # Infraestructura como código / DevOps
     │ ├ deployment/             # Scripts de despliegue y vistas del host
-    │ ├ images/
-    │ │ └ base                  # Imagen base común
+    │ ├ audit/                  # Comprobaciones de la política (make audit)
+    │ ├ host/                   # Configuración del host (make host-apply)
+    │ ├ local/                  # Utilidades del equipo del administrador
     │ ├ stacks/                 # Gestión de contenedores
     │ │ ├ python                # Servicio python específico del stack
     │ │ │ └ compose.yml
@@ -120,11 +104,10 @@ Rama: `develop`
     │   └ smtp_relay/           # Micro-stack autónomo Servicio Postfix SMTP-relay para alertas
     │     ├ .env.template
     │     └ compose.yml
-    ├ resources/                # Artefactos generados (logs_summary, etc.)
-    ├ scripts/                  # Wrappers bash para tareas periódicas
+    ├ scripts/                  # Utilidades de comprobación
     ├ src/                      # Código fuente Python ejecutable como módulos (-m)
     │ ├ log_ingestor/           # Scripts Python para ingesta y procesado de logs
-    │ ├ common/                 # Utilidades comunes
+    │ ├ monitoring/common/      # Utilidades comunes
     │ └ resource_monitor/       # Monitorización de recursos Docker
     └ tests/                    # Pruebas de funcionalidad
 ```
@@ -169,41 +152,10 @@ Modelo de programación de tareas
 - Todas las tareas programadas se ejecutan dentro del contenedor monitoring-cron.
 - Supercronic es el scheduler oficial del proyecto.
 - El host no contiene entradas crontab relacionadas con la aplicación.
-```
 
-📦 **Dependencias (requirements.txt)**
+📦 **Dependencias de Python:** en `requirements.txt`. Se instalan en las imágenes, nunca en el host.
 
-```
-psycopg2-binary>=2.9
-python-dotenv>=1.0.0
-requests>=2.32
-pandas>=2.2
-numpy>=1.26
-```
-
-⚙️ **Variables de entorno (ejemplo .env — SMTP Relay)**
-
-```env
-SMTP_RELAY_CONTAINER_NAME=smtp-relay
-
-# Configuración SMTP común
-SMTP_SERVER = smtp.postmarkapp.com
-SMTP_PORT = 9999
-
-# Postmark SMTP credentials
-EMAIL_FROM = noreply@tudominio.com
-EMAIL_DOMAIN = tudominio.com
-EMAIL_TO = contacto@tudominio.com
-
-# Redes permitidas para relay
-MYNETWORKS = 127.0.0.0/8 172.16.0.0/12 [::1]/128
-
-# Configuración de la base de datos
-POSTGRES_HOST = postgres
-POSTGRES_NAME = monitoring_db
-POSTGRES_USER = user
-POSTGRES_PASSWORD = 999999999
-```
+⚙️ **Variables y secretos:** en el paso 5 de «Instalación de un servidor nuevo».
 
 ### 🔎 Análisis de datos con DBeaver (ADR-0014)
 Postgres se publica solo en `127.0.0.1:5432` del servidor (`POSTGRES_HOST_PORT`): desde Internet sigue cerrado y se entra por túnel SSH, con un usuario de solo lectura.
@@ -230,10 +182,10 @@ Scripts destacados:
 - `alert_risk.py` — Evalúa riesgo y dispara alertas por correo
 
 ### 🧩 `resource_monitor`
-Consumo de CPU y memoria de cada contenedor frente a su límite (manual, B5a):
+Consumo de CPU y memoria de cada contenedor frente a su límite (manual):
 - `make docker-resources`: el host mide (`docker stats`/`inspect`) y `docker_resources.py` evalúa dentro de monitoring-cron; correo solo si se supera el 80 %
 - `ops/deployment/docker_resources.sh`: vista cruda en el host, sin evaluación
-- Correo diario (B5b): sección "Recursos" en `alert_risk` con memoria, pico, OOM y CPU frenada, leída del kernel (`/sys/fs/cgroup/system.slice:ro`, ADR-0031 §2) por `cgroup_resources.py`
+- Correo diario: sección "Recursos" en `alert_risk` con memoria, pico, OOM y CPU frenada, leída del kernel (`/sys/fs/cgroup/system.slice:ro`, ADR-0031 §2) por `cgroup_resources.py`
 - Memoria real (desde el 23/11/2026): `memory.current` menos la caché de disco (`file` de `memory.stat`), que el kernel recupera solo. La fila sale en rojo si la real pasa del 80 % del límite (antes era el pico, que incluye la caché: Postgres salía en rojo sin riesgo), con OOM o con reinicio sin deploy.
 - "Reinicio sin deploy" (⚠️): un contenedor que arranca más de 5 min después del último deploy **o del último arranque del servidor**. Apagar y encender el droplet para un snapshot ya no avisa; un contenedor que se reinicia solo con el servidor en marcha, sí.
 Scripts:
@@ -281,7 +233,7 @@ Endurecimiento del host (ADR-0016):
   | `nftables/monitoring-egress.nft` + `systemd/monitoring-egress.service` | `/etc/monitoring/egress.nft`, `/etc/systemd/system/` | Registra (no bloquea) cada conexión nueva de un contenedor hacia fuera del host, con el prefijo `[UFW EGRESS]` para que llegue a `ufw.log` y a la Línea B (motivo "Salida de contenedor", panel "Salidas de contenedores"). Tabla nftables propia, cargada en cada arranque por el servicio (ADR-0023) |
 
 - `make host-apply` (en el servidor, pide la contraseña de sudo): valida cada fichero antes de activarlo (`fail2ban-client -t`, `sshd -t`, `visudo -cf`) y, si no es válido, deja el anterior; guarda lo sustituido en `/var/backups/host-apply/`; recarga sin cortar sesiones; es idempotente. Se ejecuta cuando cambia `ops/host/`, **antes** de `make deploy`. Mantén abierta la sesión SSH y prueba una nueva antes de cerrarla. Deshacer: borrar el fichero instalado y recargar el servicio (cada fichero lo indica en su cabecera);
-- salidas de los contenedores (ADR-0023): hoy solo se registran. Grafana y Loki no llaman a Grafana Labs (estadísticas y búsqueda de actualizaciones desactivadas); las salidas esperadas son el relay hacia Postmark (587) y la geolocalización de `monitoring-cron` hacia ipinfo.io (443). Deshacer el registro: `sudo systemctl disable --now monitoring-egress`;
+- salidas de los contenedores (ADR-0023): hoy solo se registran. Grafana y Loki no llaman a Grafana Labs (estadísticas y búsqueda de actualizaciones desactivadas); las salidas esperadas son el relay hacia Postmark (2525) y la geolocalización de `monitoring-cron` hacia ipinfo.io (443). Deshacer el registro: `sudo systemctl disable --now monitoring-egress`;
 - servicios propios futuros (API, web): escuchan solo en `127.0.0.1` y se usan por túnel SSH, como Grafana. Abrir 80/443 exige enmendar ADR-0014;
 - si fail2ban banea tu propia IP, entra por la consola del droplet en el panel de DigitalOcean (no usa tu IP), **con tu usuario, no root**, y ejecuta `sudo fail2ban-client unban --all`;
 - `make deploy` termina con `make audit-host-hardening`, que da FAIL si el crontab del host tiene tareas del proyecto, si algún contenedor no tiene límites, si fail2ban/UFW no están activos, si UFW abre algo más que SSH, si falta el swap o si lo instalado por `make host-apply` no coincide con el repositorio.
@@ -308,35 +260,131 @@ Endurecimiento del host (ADR-0016):
 
 ---
 
-## ▶️ Clonar el repositorio:
+## 🚀 Instalación de un servidor nuevo
+
+Parte de un servidor vacío con Ubuntu 24.04 LTS, al que se entra como root con clave SSH. Sustituye `<usuario>` por el nombre del administrador. El orden importa: el cortafuegos y el endurecimiento van antes que los contenedores.
+
+### 1. Usuario administrador y clave SSH (como root)
+
+```bash
+adduser <usuario>
+usermod -aG sudo,adm <usuario>
+install -d -m 700 -o <usuario> -g <usuario> /home/<usuario>/.ssh
+install -m 600 -o <usuario> -g <usuario> /root/.ssh/authorized_keys /home/<usuario>/.ssh/authorized_keys
+```
+
+Abre otra sesión como `<usuario>` y comprueba `sudo -v` antes de cerrar la de root: el paso 4 cierra la entrada como root. **A partir de aquí todo se hace con el usuario propio.**
+
+```bash
+sudo sshd -T | grep -E '^(passwordauthentication|kbdinteractiveauthentication) '   # los dos deben decir "no"
+sudo timedatectl set-timezone Etc/UTC                                            # el cron y los informes usan UTC
+```
+
+Si alguno dice `yes`, cámbialo antes de seguir. La imagen de DigitalOcean lo trae en `no` cuando el droplet se crea con clave SSH; otro proveedor puede no hacerlo.
+
+### 2. Sistema, Docker y utilidades
+
+```bash
+sudo apt-get update && sudo apt-get -y upgrade     # si pregunta por sshd_config: conservar la versión local
+sudo add-apt-repository -y universe
+sudo apt-get install -y docker.io docker-compose-v2 docker-buildx git make ufw fail2ban nftables
+sudo usermod -aG docker <usuario>
+systemctl is-enabled unattended-upgrades           # debe decir "enabled"
+systemctl is-enabled nftables                      # debe decir "disabled": su configuración borraría las demás reglas
+sudo reboot
+```
+
+- Los paquetes son los de los repositorios de Ubuntu, no los de Docker Inc. ni Snap: se prefiere estabilidad a la última versión.
+- Pertenecer al grupo `docker` equivale a ser root en el servidor. Solo debe estar el administrador.
+- Con Docker Compose v2 la orden es `docker compose`. `docker-compose` (v1) no se usa.
+
+### 3. Cortafuegos y repositorio
+
+```bash
+sudo ufw default deny incoming && sudo ufw default allow outgoing
+sudo ufw allow 22/tcp && sudo ufw --force enable
+sudo mkdir -p /opt/monitoring && sudo chown "$USER": /opt/monitoring
+git clone -b master https://github.com/eboe62/server_monitoring_2509.git /opt/monitoring
+```
+
+El servidor sigue a `master` y no hace commits (ADR-0034).
+
+### 4. Endurecimiento del host
+
+```bash
+cd /opt/monitoring && make host-apply
+```
+
+Instala fail2ban, cierra SSH a root, deja abierto solo el puerto 22, crea el swap y activa el registro de salidas (detalle en «Configuración del host»). **Mantén la sesión abierta y prueba una nueva antes de cerrarla.**
+
+### 5. Variables y secretos
+
+Ninguno de estos ficheros se versiona. Primero, las variables, a partir de las plantillas:
 
 ```bash
 cd /opt/monitoring
-git clone https://github.com/eboe62/server_monitoring_2509.git
-Configurar variables de entorno y credenciales según cada servicio (ejemplos .env.template):
-
-cd /opt/monitoring
-nano ops/services/smtp_relay/.env
-
-Dar permisos a los scripts:
-chmod +x ./scripts/*.sh
+for d in ops/services/postgres ops/services/smtp_relay ops/stacks/cron ops/stacks/observability; do
+  [ -e "$d/.env" ] || install -m 600 "$d/.env.template" "$d/.env"
+done
 ```
 
-## Despliegue completo por stacks
+Edita cada `.env`. Cada plantilla explica sus variables; las que no se pueden dejar como vienen son:
+
+| Fichero | Qué poner |
+|---|---|
+| `ops/services/postgres/.env` | `POSTGRES_HOST=monitoring-postgres`, `POSTGRES_PORT=5432`, `POSTGRES_NAME` y `POSTGRES_USER` (viene comentada) |
+| `ops/services/smtp_relay/.env` | `SMTP_SERVER=smtp.postmarkapp.com`, `SMTP_PORT=2525`, y `EMAIL_FROM` y `EMAIL_DOMAIN` del dominio verificado en Postmark |
+| `ops/stacks/cron/.env` | `EMAIL_FROM`, `EMAIL_TO`, `IPINFO_TOKEN` y `ADMIN_IPS`. `SMTP_PORT=587` no se cambia: es el puerto interno del relay |
+| `ops/stacks/observability/.env` | Usuario y contraseña de Grafana, `GF_AUTH_ANONYMOUS_ENABLED=false`, `GF_LOG_LEVEL=warn`, `GF_SMTP_FROM_ADDRESS` y `ALERT_EMAIL_TO` |
+
+Después, los secretos, cada uno en su fichero. La orden los pide sin mostrarlos ni guardarlos en el historial:
 
 ```bash
-cd /opt/monitoring/
-make monitoring-networks
-make stack-up STACK=postgres
-make stack-up STACK=smtp_relay
-make stack-up STACK=python
-make stack-up STACK=cron
-make stack-up STACK=observability
+secreto() { install -d -m 700 "$(dirname "$1")"; read -rsp "$2: " V && (umask 077; printf '%s' "$V" > "$1"); unset V; echo; }
+secreto ops/services/postgres/secrets/postgres_password "Contraseña de PostgreSQL" && \
+secreto ops/services/smtp_relay/secrets/smtp_user "Usuario SMTP de Postmark" && \
+secreto ops/services/smtp_relay/secrets/smtp_pass "Contraseña SMTP de Postmark"
 ```
 
-Ejecuta la reconstrucción completa, levanta los servicios SMTP, Python, Cron.
-Tras el despliegue, verificar los contenedores activos:
-docker ps
+```bash
+# monitoring-cron lee la contraseña de PostgreSQL con el grupo 10001 (usuario de su imagen)
+sudo chgrp 10001 ops/services/postgres/secrets/postgres_password && chmod 640 ops/services/postgres/secrets/postgres_password
+```
+
+Opcional: la contraseña del usuario de solo lectura (ver «Análisis de datos con DBeaver»).
+
+### 6. Despliegue
+
+```bash
+cd /opt/monitoring && make deploy
+```
+
+Crea las redes, construye las imágenes, arranca todos los stacks y termina con las comprobaciones. En el primer arranque, PostgreSQL crea las tablas con los ficheros de `ops/services/postgres/init/`.
+
+### 7. Datos anteriores y comprobación
+
+- Para recuperar los datos de otro servidor: copia el `.backup` al volumen y sigue «Restauración de backups de PostgreSQL».
+  ```bash
+  docker exec -i monitoring-cron sh -c 'cat > /backups/<fichero>.backup' < <fichero>.backup
+  make restore-backup FILE=<fichero>.backup
+  ```
+- Comprueba la instalación con «Verificación del servidor».
+
+## 🔄 Actualizar un servidor que ya funciona
+
+```bash
+cd /opt/monitoring
+git pull --ff-only
+make host-apply     # solo si cambia ops/host/
+```
+
+```bash
+make deploy         # solo si cambia algo que se ejecuta (código, Compose, cron o configuración)
+```
+
+Antes, un snapshot del droplet (ADR-0034). Después, «Verificación del servidor».
+
+Para arrancar un solo stack: `make stack-up STACK=<postgres|smtp_relay|python|cron|observability>`.
 
 ---
 
@@ -516,11 +564,15 @@ La documentación técnica completa se encuentra en el repositorio
 governance_ia_docs_2609, que `make ai-setup` monta en `docs/` (ADR-0035):
     docs/decisiones/                      (ADR de todos los proyectos)
     docs/<Tipo>/monitoring/               (documentos de este proyecto)
-Incluye:
--   Definición del proyecto\
--   Implementación inicial\
--   Documento de migración\
--   Decisiones arquitectónicas (ADR)
+
+| Documento | Responde a |
+|---|---|
+| `docs/Project_Definition/monitoring/00_PROJECT_VISION…` | Por qué existe el proyecto |
+| `docs/Project_Definition/monitoring/30_REQUISITOS.md` | Qué debe cumplir y cómo se comprueba |
+| `docs/Project_Definition/monitoring/31_ARQUITECTURA.md` | Cómo está construido |
+| `docs/Project_Definition/monitoring/32_LECCIONES_APRENDIDAS.md` | Qué se ha aprendido |
+| `docs/decisiones/` | Por qué se tomó cada decisión (ADR) |
+| Este README | Cómo se instala y se opera |
 
 ---
 
@@ -532,21 +584,11 @@ Incluye:
 
 ---
 
-## 🗺 Roadmap
-
--   [ ] Integración con Prometheus nativa\
--   [ ] Exportación de métricas personalizadas\
--   [x] Dashboard Grafana dedicado\
--   [ ] Sistema de alertas extensible\
--   [ ] Test unitarios completos del pipeline de ingesta
-
----
-
 ## 🤝 Contribuir
 
 1.  Haz un fork del repositorio\
 2.  Crea una rama (`feature/nueva-funcionalidad`)\
-3.  Envía un Product Release claro y bien documentado
+3.  Abre un Pull Request hacia `develop`, claro y bien documentado
 
 ------------------------------------------------------------------------
 
@@ -554,4 +596,4 @@ Incluye:
 
 Proyecto privado **DigitalOcean Monitoring Stack (IaC)**
 Desarrollado por: **@eboe62**
-📅 **Última actualización de este documento:** 2026-03-28
+📅 **Última actualización de este documento:** 2026-12-12
